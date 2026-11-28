@@ -14,6 +14,9 @@ public class PauseMenu : MonoBehaviour
     PlayerInput playerInput;
     bool paused;
 
+    // Juice (hit stop) осыны тексереді: пауза кезінде timeScale-ді 1-ге қайтармайды
+    public static bool IsPaused { get; private set; }
+
     void Start()
     {
         playerInput = FindAnyObjectByType<PlayerInput>();
@@ -32,6 +35,7 @@ public class PauseMenu : MonoBehaviour
     public void SetPaused(bool value)
     {
         paused = value;
+        IsPaused = value;
         if (pausePanel != null) pausePanel.SetActive(paused);
         if (pauseButton != null) pauseButton.SetActive(!paused);
 
@@ -63,6 +67,7 @@ public class PauseMenu : MonoBehaviour
     void OnDestroy()
     {
         // never leave the game frozen when the scene changes
+        IsPaused = false;
         Time.timeScale = 1f;
         AudioListener.pause = false;
         if (AudioManager.Instance != null) AudioManager.Instance.SetPaused(false);
