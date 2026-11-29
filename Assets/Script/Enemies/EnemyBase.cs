@@ -112,7 +112,7 @@ public abstract class EnemyBase : MonoBehaviour
 
         // түс: оқ тиген жарқыл > ескерту > қалыпты.
         // Жарқыл unscaled уақытпен: hit stop кезінде де көрінеді. Ескерту — ойын механикасы, FX OFF кезінде де қалады.
-        if (Time.unscaledTime < flashUntil) Tint(new Color(2f, 2f, 2f), (flashUntil - Time.unscaledTime) / FlashTime);
+        if (Time.unscaledTime < flashUntil) Tint(new Color(3f, 3f, 3f), (flashUntil - Time.unscaledTime) / FlashTime);
         else if (telegraphT >= 0f)
         {
             float freq = Mathf.Lerp(6f, 20f, telegraphT);

@@ -76,9 +76,9 @@ public static class JuicePassBuilder
         Texture2D ring = MakeTexture("fx_ring", (x, y) => { float r = Mathf.Sqrt(x * x + y * y); float d = (r - 0.78f) / 0.12f; return Mathf.Exp(-d * d); });
         Texture2D square = MakeTexture("fx_square", (x, y) => Mathf.Clamp01((0.92f - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y))) * 20f));
 
-        // additive түстер HDR (×2): bloom ұшқынды «жарқыратады», ал денелер (LDR) жарқырамайды
-        matAdd = ParticleMat("FX_Additive", soft, true, new Color(2f, 2f, 2f, 1f));
-        matAddRing = ParticleMat("FX_AdditiveRing", ring, true, new Color(1.6f, 1.6f, 1.6f, 1f));
+        // additive түстер HDR (×3): bloom шегінен (1.8) асатын тек ұшқындар, платформалар емес
+        matAdd = ParticleMat("FX_Additive", soft, true, new Color(3f, 3f, 3f, 1f));
+        matAddRing = ParticleMat("FX_AdditiveRing", ring, true, new Color(2.5f, 2.5f, 2.5f, 1f));
         matSmoke = ParticleMat("FX_Smoke", soft, false, Color.white);
         matConfetti = ParticleMat("FX_Confetti", square, false, Color.white);
     }
@@ -437,7 +437,7 @@ public static class JuicePassBuilder
         if (src.HasProperty("_BumpMap") && src.GetTexture("_BumpMap") != null) m.SetTexture("_BumpMap", src.GetTexture("_BumpMap"));
         m.SetFloat("_Metallic", src.HasProperty("_Metallic") ? src.GetFloat("_Metallic") : 0f);
         m.SetFloat("_Smoothness", src.HasProperty("_Smoothness") ? src.GetFloat("_Smoothness") : src.HasProperty("_Glossiness") ? src.GetFloat("_Glossiness") : 0.4f);
-        m.SetColor("_FlashColor", new Color(2f, 2f, 2f, 1f));
+        m.SetColor("_FlashColor", new Color(3f, 3f, 3f, 1f));
         m.SetFloat("_FlashAmount", 0f);
         m.enableInstancing = true;
         EditorUtility.SetDirty(m);
@@ -487,10 +487,11 @@ public static class JuicePassBuilder
         var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
         if (p == null) { p = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(p, ProfilePath); }
 
-        // Bloom: тек HDR (>1) жарқырайды — ұшқын, жарқыл, CS_HitFlash. Аспан мен платформалар жарқырамайды.
+        // Bloom: тек ұшқын, жарқыл, CS_HitFlash. Күн жарығы intensity 2 — платформаның беті HDR-де ~1.6-ға
+        // дейін жетеді, сондықтан шек 1.8: әйтпесе Bloom платформаны ағартып жібереді.
         Bloom bloom = Get<Bloom>(p);
-        bloom.threshold.Override(1.05f);
-        bloom.intensity.Override(0.55f);
+        bloom.threshold.Override(1.8f);
+        bloom.intensity.Override(0.45f);
         bloom.scatter.Override(0.6f);
         bloom.highQualityFiltering.Override(false);                 // телефонға арзан
         bloom.downscale.Override(BloomDownscaleMode.Quarter);
@@ -498,8 +499,8 @@ public static class JuicePassBuilder
 
         // Түс: аспан-мультфильм стилі — сәл контраст пен қанықтық
         ColorAdjustments ca = Get<ColorAdjustments>(p);
-        ca.postExposure.Override(0.05f);
-        ca.contrast.Override(12f);
+        ca.postExposure.Override(0f);
+        ca.contrast.Override(8f);
         ca.saturation.Override(14f);
 
         // Vignette: шеттер сәл қараяды, ортадағы әрекет оқылады. UI (батырмалар) Overlay — оған әсер етпейді.
