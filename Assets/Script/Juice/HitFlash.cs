@@ -9,7 +9,7 @@ public class HitFlash : MonoBehaviour
     static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");
     static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
 
-    [SerializeField] Color flashColor = new Color(2f, 2f, 2f, 1f);   // HDR: bloom ұстайды
+    [SerializeField] Color flashColor = new Color(3f, 3f, 3f, 1f);   // HDR: bloom ұстайды
     [SerializeField] float duration = 0.1f;
 
     Renderer[] renderers;

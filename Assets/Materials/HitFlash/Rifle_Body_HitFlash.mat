@@ -54,7 +54,7 @@ Material:
     - _XRMotionVectorsPass: 1
     m_Colors:
     - _BaseColor: {r: 0.21999997, g: 0.20999995, b: 0.17999998, a: 1}
-    - _FlashColor: {r: 2, g: 2, b: 2, a: 1}
+    - _FlashColor: {r: 3, g: 3, b: 3, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1
 --- !u!114 &4765498632264393269
