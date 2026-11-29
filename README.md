@@ -88,6 +88,16 @@ only the platforms (Ground layer), so they do not walk off the edge.
 | `Assets/Audio/Enemies/surprised-male-scream.mp3` | freesound_community | Brawler shout when he sees you |
 
 
+## Juice (week 13)
+- Particles on 8 events: hit (sparks), muzzle flash, coin pickup, heart heal, enemy / boss death, jump + landing dust, level complete (confetti), player hurt — prefabs in `Assets/Prefabs/FX`, pooled by `Assets/Script/Juice/Juice.cs`
+- Shader Graph `Assets/Shaders/CS_HitFlash.shadergraph` (URP Lit): white hit flash with a fresnel rim on every enemy and the boss (MaterialPropertyBlock, one shared material); made by `Tools/make_hitflash_shadergraph.py`
+- Post-processing: global `Juice Volume` in every scene → `Assets/Settings/JuiceVolumeProfile` (Bloom, Color Adjustments, Vignette, Tonemapping Neutral)
+- Screen shake (trauma², Perlin) on player hurt, enemy / boss death, hard landing; hit stop 0.05–0.12 s that always returns `Time.timeScale` to 1
+- All numbers in `Assets/Resources/JuiceSettings.asset`
+- On-screen FPS counter (bottom centre). Tap it (or F1) → **FX ON / OFF** for the before/after video
+- `Tools → Cloud Strike → Build Juice Pass (Assignment 13)` (re-run safe), `Tools → Cloud Strike → Smoke Test Juice Pass` (37 checks, PNG in `Logs/SmokeTest`)
+- Script map: [`Docs/ScriptMap_Week13.png`](Docs/ScriptMap_Week13.png)
+
 ## Docs
 - Game Design Document: [`Docs/SkyBot_GDD.pdf`](Docs/SkyBot_GDD.pdf)
 - AI use: [`AI_LOG.txt`](AI_LOG.txt)

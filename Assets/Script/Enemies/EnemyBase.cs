@@ -48,9 +48,16 @@ public abstract class EnemyBase : MonoBehaviour
     protected int hp;
     protected bool dead;
 
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+    static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");   // week 13: Shader Graph CS_HitFlash
+    static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
+
     MaterialPropertyBlock mpb;
     Color[] baseColors;
-    float flashUntil;                                         // оқ тигенде ақ жарқыл
+    bool[] hasFlash;                                          // материал CS_HitFlash ба (жоқ болса — ескі реңк)
+    float flashUntil;                                         // оқ тигенде ақ жарқыл (unscaled уақыт)
+    const float FlashTime = 0.1f;
     float telegraphT = -1f;                                   // осы кадрда ескерту бар ма (−1 = жоқ)
     bool tinted = true;                                       // бірінші кадрда реңкті қоямыз
 
@@ -70,11 +77,13 @@ public abstract class EnemyBase : MonoBehaviour
             if (bodyRenderers.Length == 0) bodyRenderers = GetComponentsInChildren<MeshRenderer>();
         }
         baseColors = new Color[bodyRenderers.Length];
+        hasFlash = new bool[bodyRenderers.Length];
         for (int i = 0; i < bodyRenderers.Length; i++)
         {
             Material m = bodyRenderers[i].sharedMaterial;
-            Color c = m != null && m.HasProperty("_BaseColor") ? m.GetColor("_BaseColor") : Color.white;
+            Color c = m != null && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white;
             baseColors[i] = c * bodyTint;
+            hasFlash[i] = m != null && m.HasProperty(FlashAmountId);
         }
     }
 
@@ -101,8 +110,9 @@ public abstract class EnemyBase : MonoBehaviour
         if (stateLabel != null && showStateLabel && cam != null)
             stateLabel.transform.rotation = Quaternion.LookRotation(stateLabel.transform.position - cam.transform.position);
 
-        // түс: оқ тиген жарқыл > ескерту > қалыпты
-        if (Time.time < flashUntil) Tint(Color.white, 0.8f);
+        // түс: оқ тиген жарқыл > ескерту > қалыпты.
+        // Жарқыл unscaled уақытпен: hit stop кезінде де көрінеді. Ескерту — ойын механикасы, FX OFF кезінде де қалады.
+        if (Time.unscaledTime < flashUntil) Tint(new Color(2f, 2f, 2f), (flashUntil - Time.unscaledTime) / FlashTime);
         else if (telegraphT >= 0f)
         {
             float freq = Mathf.Lerp(6f, 20f, telegraphT);
@@ -199,28 +209,24 @@ public abstract class EnemyBase : MonoBehaviour
         audioSource.PlayOneShot(telegraphClip, 1f);
     }
 
-    void ResetTint()
-    {
-        tinted = false;
-        for (int i = 0; i < bodyRenderers.Length; i++)
-        {
-            if (bodyRenderers[i] == null) continue;
-            bodyRenderers[i].GetPropertyBlock(mpb);
-            mpb.SetColor("_BaseColor", baseColors[i]);
-            mpb.SetColor("_EmissionColor", Color.black);
-            bodyRenderers[i].SetPropertyBlock(mpb);
-        }
-    }
+    void ResetTint() => Tint(Color.black, 0f, false);
 
-    void Tint(Color c, float amount)
+    // CS_HitFlash (Shader Graph): _FlashColor/_FlashAmount — шейдер өзі араластырады, жиегі (fresnel) жарқырайды.
+    // Басқа материал болса — бұрынғыдай _BaseColor/_EmissionColor. Барлығы MaterialPropertyBlock: жаңа материал жоқ.
+    void Tint(Color c, float amount, bool on = true)
     {
-        tinted = true;
+        tinted = on;
         for (int i = 0; i < bodyRenderers.Length; i++)
         {
             if (bodyRenderers[i] == null) continue;
             bodyRenderers[i].GetPropertyBlock(mpb);
-            mpb.SetColor("_BaseColor", Color.Lerp(baseColors[i], c, amount));
-            mpb.SetColor("_EmissionColor", c * amount * 1.5f);
+            mpb.SetColor(BaseColorId, hasFlash[i] ? baseColors[i] : Color.Lerp(baseColors[i], c, amount));
+            if (hasFlash[i])
+            {
+                mpb.SetColor(FlashColorId, c);
+                mpb.SetFloat(FlashAmountId, amount);
+            }
+            else mpb.SetColor(EmissionId, c * amount * 1.5f);
             bodyRenderers[i].SetPropertyBlock(mpb);
         }
     }
@@ -236,7 +242,7 @@ public abstract class EnemyBase : MonoBehaviour
     {
         if (dead) return;
         hp -= damage;
-        flashUntil = Time.time + 0.08f;
+        if (Juice.Enabled) flashUntil = Time.unscaledTime + FlashTime;   // week 13: ақ жарқыл (FX OFF — жарқылсыз «жалпақ» соққы)
         if (hp <= 0) { Die(); return; }
         if (hitClips != null && hitClips.Length > 0)
             AudioManager.PlayVaried(audioSource, hitClips[0], hitClips.Length > 1 ? hitClips[1] : null, 0.8f);
@@ -256,6 +262,9 @@ public abstract class EnemyBase : MonoBehaviour
         ShowState("");
         foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
         AudioManager.PlayAt(deathClip, transform.position + Vector3.up);
+        // week 13: өлім — түтін + сынықтар + жарқыл, экран шайқалады, 0.06 с hit stop
+        Juice.Play(FxKind.Death, transform.position + Vector3.up * 1f);
+        if (Juice.S != null) { Juice.Shake(Juice.S.shakeEnemyDeath); Juice.HitStop(Juice.S.hitStopEnemyDeath); }
         Died?.Invoke(this);
         StartCoroutine(DeathRoutine());
     }

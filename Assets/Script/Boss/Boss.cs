@@ -33,6 +33,7 @@ public class Boss : MonoBehaviour
 
     int hp;
     bool phase2;
+    HitFlash flash;                         // week 13: Shader Graph жарқылы (Build Juice Pass қосады)
     bool dead;
     AudioSource src;
 
@@ -44,6 +45,7 @@ public class Boss : MonoBehaviour
         fanAngle = stats.fanAngle;
         rockCount = stats.rockCount;
         src = GetComponent<AudioSource>();
+        flash = GetComponent<HitFlash>();
 
         if (hpBar != null)
         {
@@ -142,6 +144,8 @@ public class Boss : MonoBehaviour
         if (hp < 0) hp = 0;
         if (hpBar != null) hpBar.value = hp;
         AudioManager.PlayVaried(src, hitClip);
+        if (flash != null) flash.Flash();
+        if (Juice.S != null) Juice.Shake(Juice.S.shakeBossHit);
         Debug.Log("BOSS HP: " + hp);
 
         // екінші фаза: жартысынан төмен — жиірек атады, желпуіш кеңірек
@@ -163,6 +167,8 @@ public class Boss : MonoBehaviour
         dead = true;
         StopAllCoroutines();
         AudioManager.PlayAt(deathClip, transform.position);
+        Juice.Play(FxKind.Death, transform.position + Vector3.up * 1.5f, 2f);
+        if (Juice.S != null) { Juice.Shake(Juice.S.shakeBossDeath); Juice.HitStop(Juice.S.hitStopBossDeath); }
 
         // деңгей бітті: ұпай → save.json → Win (LevelRunner мен LevelList шешеді)
         if (LevelRunner.Current != null)

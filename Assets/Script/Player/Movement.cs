@@ -38,6 +38,7 @@ public AudioClip coinSound2;
     private bool grounded = false;      // onGround орнына
     private float nextJumpTime;
     private bool gameOver = false;
+    private float fallSpeed;            // week 13: ауада ең жылдам құлау жылдамдығы (түсу шаңы үшін)
 
     private Vector2 move;
     private bool fireRequested;
@@ -93,6 +94,7 @@ public AudioClip coinSound2;
             rb.AddForce(Vector3.up * stats.jumpImpulse, ForceMode.Impulse);
 
             AudioManager.PlayVaried(audioSource, jumpSound, jumpSound2, 0.9f);
+            Juice.Play(FxKind.Land, feet.position, 0.6f);      // week 13: секіргенде аяқтан кішкене шаң
         }
     }
 
@@ -106,7 +108,9 @@ public AudioClip coinSound2;
         if (gameOver) return;
 
         // жерде тұрмыз ба: аяқтың астындағы шар Ground layer-ге тие ме
+        bool wasGrounded = grounded;
         grounded = Physics.CheckSphere(feet.position, groundRadius, groundMask);
+        Landing(wasGrounded);
 
         // анимация параметрлері
         Vector3 flat = rb.linearVelocity;
@@ -197,6 +201,7 @@ public AudioClip coinSound2;
 
         if (other.CompareTag("Coin"))
         {
+            Juice.Play(FxKind.Pickup, other.transform.position);   // week 13: алтын ұшқын + сақина
             Destroy(other.gameObject);
             coinsCollected++;
             ShowCoins();
@@ -230,6 +235,19 @@ public AudioClip coinSound2;
             if (h != null) h.TakeDamage(items.enemyContactDamage);
             else Restart();
         }
+    }
+
+    // week 13: жерге түскен сәт — шаң (неғұрлым жылдам құласа, соғұрлым үлкен), қатты түссе экран сәл шайқалады
+    void Landing(bool wasGrounded)
+    {
+        if (!grounded) { fallSpeed = Mathf.Max(fallSpeed, -rb.linearVelocity.y); return; }
+        if (!wasGrounded && Juice.S != null && fallSpeed >= Juice.S.landMinFallSpeed)
+        {
+            float k = Mathf.InverseLerp(Juice.S.landMinFallSpeed, 12f, fallSpeed);
+            Juice.Play(FxKind.Land, feet.position, Mathf.Lerp(0.7f, 1.4f, k));
+            if (fallSpeed >= Juice.S.hardLandingSpeed) Juice.Shake(Juice.S.shakeHardLanding);
+        }
+        fallSpeed = 0f;
     }
 
     // атып жатқанда: жүгіру емес, экран жаққа қарап алға/артқа/жанына жүру анимациясы
