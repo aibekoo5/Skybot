@@ -44,6 +44,10 @@ public class Health : MonoBehaviour
         Debug.Log("OUCH! HP: " + hp);
         AudioManager.PlayVaried(src, hurtClip);
 
+        // week 13: соққы сезілсін — қызыл ұшқын, экран шайқалады, 0.05 с hit stop
+        Juice.Play(FxKind.Hurt, transform.position + Vector3.up * 1.1f);
+        if (Juice.S != null) { Juice.Shake(Juice.S.shakePlayerHurt); Juice.HitStop(Juice.S.hitStopPlayerHurt); }
+
         if (hud != null) hud.SetHearts(hp);     
 
         if (hp <= 0)
@@ -59,6 +63,7 @@ public class Health : MonoBehaviour
         hp = Mathf.Min(hp + amount, stats.maxHp);
         Debug.Log("HEAL! HP: " + hp);
         AudioManager.PlayVaried(src, healClip);
+        Juice.Play(FxKind.Heal, transform.position + Vector3.up * 0.2f);   // week 13: жүрек жинады
 
         if (hud != null) hud.SetHearts(hp);    
     }

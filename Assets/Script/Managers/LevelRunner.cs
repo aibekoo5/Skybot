@@ -165,6 +165,7 @@ public class LevelRunner : MonoBehaviour
             string best = newBest ? "NEW BEST!" : "Best: " + oldBest;
             movement.EndGame($"Level complete!\n<size=70%>Score: {Score}   {best}</size>");
             movement.PlayWinSound();
+            Juice.Play(FxKind.Win, movement.transform.position + Vector3.up * 0.5f);   // week 13: конфетти
         }
         Invoke(nameof(LoadNext), endDelay);
     }

@@ -129,6 +129,14 @@ public class CameraFollow : MonoBehaviour
 
         transform.position = pivot + dirOut * currentDist;
         transform.rotation = rot;
+
+        // week 13: экран шайқалуы — камераның өз осінде кішкене оффсет + айналу (Juice есептейді)
+        Vector3 shake = Juice.ShakeOffset;
+        if (shake != Vector3.zero)
+        {
+            transform.position += rot * shake;
+            transform.rotation = rot * Quaternion.Euler(0f, 0f, Juice.ShakeRoll);
+        }
     }
 
     void ReadMouse()
