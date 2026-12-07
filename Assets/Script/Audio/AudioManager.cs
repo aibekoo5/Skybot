@@ -3,25 +3,14 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Ойынның бүкіл дыбыс қабатының «орталығы». Бір ғана дана, сахна ауысқанда ЖОЙЫЛМАЙДЫ
-// (DontDestroyOnLoad), сондықтан музыка деңгей жүктелген сайын басынан басталмайды.
-//
-// Не істейді:
-//  1) Музыка: екі AudioSource (A/B). Трек ауысқанда 1 с crossfade (cos/sin қисығы — дыбыс
-//     қаттылығы түспейді, жаңа трек 0-ден басталады → «шырт» етпейді). Сол трек болса — ештеңе.
-//  2) Дыбыс деңгейі: save.json-дағы 0..1 слайдер → децибел (Log10 × 20) → микшердің exposed параметрі.
-//  3) Пауза: Paused снапшот (музыка тыныштау + lowpass). SFX-ті AudioListener.pause тоқтатады,
-//     ал музыка мен UI көздерінде ignoreListenerPause = true — олар ойнай береді.
-//  4) Әр сахнада: барлық Button/Toggle-ға click дыбысы, шығысы жоқ AudioSource-тарды SfxBus-қа бағыттайды.
-//  5) Win / Lose / UI — 2D, сахна жүктелсе де соңына дейін ойналады.
 public class AudioManager : MonoBehaviour
 {
     public static AudioManager Instance { get; private set; }
 
     SoundBank bank;
     readonly AudioSource[] music = new AudioSource[2];
-    int active;                       // қазір қайсысы негізгі (0 немесе 1)
-    AudioSource ui;                   // UI / win / lose
+    int active;
+    AudioSource ui;
     Coroutine fade;
     bool paused;
 
@@ -33,9 +22,8 @@ public class AudioManager : MonoBehaviour
     static void Create()
     {
         SoundBank b = Resources.Load<SoundBank>("SoundBank");
-        if (b == null) { Debug.LogWarning("[Audio] Resources/SoundBank not found — run Tools → Cloud Strike → Build Sound Pass"); return; }
-
-        var go = new GameObject("[AudioManager]");
+        if (b == null) { Debug.LogWarning("Resources/SoundBank not found"); return; }
+        GameObject go = new GameObject("[AudioManager]");
         DontDestroyOnLoad(go);
         go.AddComponent<AudioManager>().Init(b);
     }
@@ -46,23 +34,23 @@ public class AudioManager : MonoBehaviour
         bank = b;
         for (int i = 0; i < 2; i++)
         {
-            AudioSource s = gameObject.AddComponent<AudioSource>();
-            s.outputAudioMixerGroup = bank.musicGroup;
-            s.loop = true;
-            s.playOnAwake = false;
-            s.spatialBlend = 0f;
-            s.volume = 0f;
-            s.priority = 0;                    // музыка ешқашан «ығыстырылмайды»
-            s.ignoreListenerPause = true;      // пауза кезінде де естіледі (снапшот тыныштатады)
-            music[i] = s;
+            music[i] = NewSource(bank.musicGroup);
+            music[i].loop = true;
+            music[i].volume = 0f;
+            music[i].priority = 0;
         }
-        ui = gameObject.AddComponent<AudioSource>();
-        ui.outputAudioMixerGroup = bank.sfxGroup;
-        ui.playOnAwake = false;
-        ui.spatialBlend = 0f;
-        ui.ignoreListenerPause = true;
-
+        ui = NewSource(bank.sfxGroup);
         SceneManager.sceneLoaded += OnSceneLoaded;
+    }
+
+    AudioSource NewSource(UnityEngine.Audio.AudioMixerGroup group)
+    {
+        AudioSource s = gameObject.AddComponent<AudioSource>();
+        s.outputAudioMixerGroup = group;
+        s.playOnAwake = false;
+        s.spatialBlend = 0f;
+        s.ignoreListenerPause = true;
+        return s;
     }
 
     void OnDestroy()
@@ -71,7 +59,6 @@ public class AudioManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    // AudioMixer.SetFloat Awake-те жұмыс істемейді (микшер әлі дайын емес) — Start-та қоямыз
     void Start() => ApplyVolumes();
 
     void OnSceneLoaded(Scene scene, LoadSceneMode mode)
@@ -79,26 +66,19 @@ public class AudioManager : MonoBehaviour
         SetPaused(false);
         RouteSceneSources(scene);
         HookUiClicks(scene);
-        PlayMusic(IsMenuScene(scene.name) ? bank.menuMusic : bank.levelMusic);
+        bool menu = System.Array.IndexOf(bank.menuScenes, scene.name) >= 0;
+        PlayMusic(menu ? bank.menuMusic : bank.levelMusic);
         ApplyVolumes();
     }
-
-    bool IsMenuScene(string sceneName)
-    {
-        foreach (string s in bank.menuScenes) if (s == sceneName) return true;
-        return false;
-    }
-
-    // ---------------- музыка ----------------
 
     public void PlayMusic(AudioClip clip)
     {
         if (clip == null) return;
         AudioSource cur = music[active];
-        if (cur.clip == clip && cur.isPlaying) return;       // сол трек — басынан бастамаймыз
+        if (cur.clip == clip && cur.isPlaying) return;
 
         AudioSource next = music[1 - active];
-        if (next.clip != clip || !next.isPlaying)            // қайта ауыссақ (fade ортасында) — жалғастырамыз
+        if (next.clip != clip || !next.isPlaying)
         {
             next.clip = clip;
             next.volume = 0f;
@@ -112,11 +92,11 @@ public class AudioManager : MonoBehaviour
     IEnumerator Crossfade(AudioSource from, AudioSource to, float time)
     {
         float fromStart = from.volume, toStart = to.volume;
-        for (float t = 0f; t < time; t += Time.unscaledDeltaTime)   // пауза (timeScale = 0) кезінде де жүреді
+        for (float t = 0f; t < time; t += Time.unscaledDeltaTime)
         {
-            float k = t / time;
-            from.volume = fromStart * Mathf.Cos(k * Mathf.PI * 0.5f);
-            to.volume = Mathf.Lerp(toStart, 1f, Mathf.Sin(k * Mathf.PI * 0.5f));
+            float k = t / time * Mathf.PI * 0.5f;
+            from.volume = fromStart * Mathf.Cos(k);
+            to.volume = Mathf.Lerp(toStart, 1f, Mathf.Sin(k));
             yield return null;
         }
         from.volume = 0f;
@@ -125,13 +105,7 @@ public class AudioManager : MonoBehaviour
         fade = null;
     }
 
-    // ---------------- дыбыс деңгейі ----------------
-
-    // слайдер 0..1 сызықты, ал құлақ — логарифмдік: 0.5 → −6 dB, 0.1 → −20 dB, 0 → −80 dB (тыныш)
-    public static float ToDecibels(float linear)
-    {
-        return linear <= 0.0001f ? -80f : Mathf.Log10(linear) * 20f;
-    }
+    public static float ToDecibels(float linear) => linear <= 0.0001f ? -80f : Mathf.Log10(linear) * 20f;
 
     public void ApplyVolumes()
     {
@@ -141,40 +115,35 @@ public class AudioManager : MonoBehaviour
         bank.mixer.SetFloat(bank.sfxParam, ToDecibels(s.sfxVolume));
     }
 
-    // ---------------- пауза ----------------
-
     public void SetPaused(bool value)
     {
         if (bank == null || paused == value) return;
         paused = value;
-        // микшер UnscaledTime режимінде — timeScale = 0 болса да ауысу жүреді
-        UnityEngine.Audio.AudioMixerSnapshot snap = value ? bank.pausedSnapshot : bank.normalSnapshot;
-        if (snap != null) snap.TransitionTo(value ? 0.3f : 0.2f);
+        var snapshot = value ? bank.pausedSnapshot : bank.normalSnapshot;
+        if (snapshot != null) snapshot.TransitionTo(value ? 0.3f : 0.2f);
     }
-
-    // ---------------- 2D дыбыстар ----------------
 
     public void PlayClick()
     {
         if (bank.uiClick == null || bank.uiClick.Length == 0) return;
-        PlayUi(bank.uiClick[Random.Range(0, bank.uiClick.Length)], bank.uiVolume, true);
+        ui.pitch = RandomPitch();
+        ui.PlayOneShot(bank.uiClick[Random.Range(0, bank.uiClick.Length)], bank.uiVolume);
     }
 
-    public void PlayWin(AudioClip fallback = null) => PlayUi(bank.win != null ? bank.win : fallback, 1f, false);
-    public void PlayLose() => PlayUi(bank.lose, 1f, false);
+    public void PlayWin(AudioClip fallback = null) => PlayUi(bank.win != null ? bank.win : fallback);
+    public void PlayLose() => PlayUi(bank.lose);
 
-    void PlayUi(AudioClip clip, float volume, bool vary)
+    void PlayUi(AudioClip clip)
     {
         if (clip == null) return;
-        ui.pitch = vary ? RandomPitch() : 1f;
-        ui.PlayOneShot(clip, volume);
+        ui.pitch = 1f;
+        ui.PlayOneShot(clip);
     }
 
-    // PlayClipAtPoint-тың орнына: уақытша көз, бірақ SfxBus арқылы (микшер мен слайдер әсер етеді)
     public static void PlayAt(AudioClip clip, Vector3 pos, float volume = 1f)
     {
         if (clip == null) return;
-        var go = new GameObject("OneShot " + clip.name);
+        GameObject go = new GameObject("OneShot " + clip.name);
         go.transform.position = pos;
         AudioSource s = go.AddComponent<AudioSource>();
         if (Instance != null) s.outputAudioMixerGroup = Instance.bank.sfxGroup;
@@ -186,40 +155,28 @@ public class AudioManager : MonoBehaviour
         Destroy(go, clip.length / s.pitch + 0.2f);
     }
 
-    // ---------------- вариация ----------------
+    public static float RandomPitch() =>
+        Instance == null ? Random.Range(0.92f, 1.08f) : Random.Range(Instance.bank.pitchMin, Instance.bank.pitchMax);
 
-    public static float RandomPitch()
-    {
-        if (Instance == null) return Random.Range(0.92f, 1.08f);
-        return Random.Range(Instance.bank.pitchMin, Instance.bank.pitchMax);
-    }
-
-    // қайталанатын дыбыс: кездейсоқ биіктік (0.92–1.08) + екі клиптің бірі
     public static void PlayVaried(AudioSource src, AudioClip a, AudioClip b = null, float volume = 1f)
     {
-        if (src == null) return;
-        AudioClip clip = b != null && Random.value < 0.5f ? b : a;
-        if (clip == null) clip = a != null ? a : b;
-        if (clip == null) return;
+        AudioClip clip = b != null && (a == null || Random.value < 0.5f) ? b : a;
+        if (src == null || clip == null) return;
         src.pitch = RandomPitch();
         src.PlayOneShot(clip, volume);
     }
-
-    // ---------------- сахна ----------------
 
     void RouteSceneSources(Scene scene)
     {
         foreach (AudioSource s in FindObjectsByType<AudioSource>(FindObjectsInactive.Include))
         {
             if (s.gameObject.scene != scene) continue;
-            // ескі сахна музыкасы (бұрын әр сахнада өз музыкасы болған) — енді музыка тек осы жерде
             if (s.loop && s.clip != null && (s.clip == bank.menuMusic || s.clip == bank.levelMusic))
             {
                 s.Stop();
                 s.enabled = false;
-                continue;
             }
-            if (s.outputAudioMixerGroup == null) s.outputAudioMixerGroup = bank.sfxGroup;
+            else if (s.outputAudioMixerGroup == null) s.outputAudioMixerGroup = bank.sfxGroup;
         }
     }
 

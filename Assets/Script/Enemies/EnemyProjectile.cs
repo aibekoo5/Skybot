@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// Атқыштың оғы: түзу ұшады, ойыншыға тисе зақым, қабырғаға тисе жоғалады.
-// Физика жоқ — әр кадр алға SphereCast жасаймыз (жылдам оқ қабырғадан өтіп кетпейді).
 public class EnemyProjectile : MonoBehaviour
 {
     [SerializeField] float radius = 0.08f;

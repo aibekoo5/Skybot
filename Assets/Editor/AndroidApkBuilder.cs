@@ -4,9 +4,6 @@ using UnityEditor;
 using UnityEditor.Build.Reporting;
 using UnityEngine;
 
-// Tools → Cloud Strike → Build Android APK
-// Batch: Unity.exe -batchmode -projectPath <SkyBot> -executeMethod AndroidApkBuilder.Build -logFile Logs/apk_build.log -quit
-// Нәтиже: Builds/CloudStrike.apk (Build Settings-тегі қосулы сахналар, ARM64, IL2CPP).
 public static class AndroidApkBuilder
 {
     const string OutFile = "Builds/CloudStrike.apk";
@@ -20,7 +17,7 @@ public static class AndroidApkBuilder
         if (EditorUserBuildSettings.activeBuildTarget != BuildTarget.Android)
             EditorUserBuildSettings.SwitchActiveBuildTarget(BuildTargetGroup.Android, BuildTarget.Android);
 
-        EditorUserBuildSettings.buildAppBundle = false;               // .aab емес, .apk
+        EditorUserBuildSettings.buildAppBundle = false;
         PlayerSettings.Android.targetArchitectures = AndroidArchitecture.ARM64;
 
         Directory.CreateDirectory(Path.GetDirectoryName(OutFile));

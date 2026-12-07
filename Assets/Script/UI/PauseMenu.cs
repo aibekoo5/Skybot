@@ -2,20 +2,15 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 
-// On the level Canvas. The pause button (top-right) calls Pause(),
-// the pause panel has Resume, Restart and Menu.
-// Escape on a keyboard / Back on Android also toggles the pause.
 public class PauseMenu : MonoBehaviour
 {
-    public GameObject pausePanel;      // full-screen panel, hidden at start
-    public GameObject pauseButton;     // the "II" button in the HUD
+    public GameObject pausePanel;
+    public GameObject pauseButton;
     public string menuScene = "Main menu";
 
-    PlayerInput playerInput;
-    bool paused;
-
-    // Juice (hit stop) осыны тексереді: пауза кезінде timeScale-ді 1-ге қайтармайды
     public static bool IsPaused { get; private set; }
+
+    PlayerInput playerInput;
 
     void Start()
     {
@@ -25,31 +20,25 @@ public class PauseMenu : MonoBehaviour
 
     void Update()
     {
-        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
-            SetPaused(!paused);
+        if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame) SetPaused(!IsPaused);
     }
 
-    public void Pause()  { SetPaused(true); }
-    public void Resume() { SetPaused(false); }
+    public void Pause() => SetPaused(true);
+    public void Resume() => SetPaused(false);
 
     public void SetPaused(bool value)
     {
-        paused = value;
         IsPaused = value;
-        if (pausePanel != null) pausePanel.SetActive(paused);
-        if (pauseButton != null) pauseButton.SetActive(!paused);
+        if (pausePanel != null) pausePanel.SetActive(value);
+        if (pauseButton != null) pauseButton.SetActive(!value);
 
-        Time.timeScale = paused ? 0f : 1f;   // physics, timers and Update movement stop
-        AudioListener.pause = paused;        // SFX stop; music ignores the listener pause...
-        if (AudioManager.Instance != null)   // ...and goes quieter + muffled (Paused snapshot)
-            AudioManager.Instance.SetPaused(paused);
+        Time.timeScale = value ? 0f : 1f;
+        AudioListener.pause = value;
+        if (AudioManager.Instance != null) AudioManager.Instance.SetPaused(value);
 
-        // the hero must not jump or shoot while the game is paused
-        if (playerInput != null)
-        {
-            if (paused) playerInput.DeactivateInput();
-            else playerInput.ActivateInput();
-        }
+        if (playerInput == null) return;
+        if (value) playerInput.DeactivateInput();
+        else playerInput.ActivateInput();
     }
 
     public void Restart()
@@ -66,7 +55,6 @@ public class PauseMenu : MonoBehaviour
 
     void OnDestroy()
     {
-        // never leave the game frozen when the scene changes
         IsPaused = false;
         Time.timeScale = 1f;
         AudioListener.pause = false;

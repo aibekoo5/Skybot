@@ -6,15 +6,6 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// Tools → Cloud Strike → Smoke Test Sound Pass
-// Play Mode-та автоматты тексеру (batch: -executeMethod SoundPassSmokeTest.Run, -nographics-сыз):
-//   1) мәзірде мәзір музыкасы, Settings-те Music + SFX слайдерлері, слайдер → dB (Log10 × 20)
-//   2) деңгейге өткенде деңгей музыкасына crossfade, сахна ауысса музыка басынан басталмайды
-//   3) сахнадағы барлық AudioSource микшерге бағытталған, жауларда wind-up / hit / death клиптері
-//   4) пауза: Paused снапшот, SFX тоқтайды, музыка ойнай береді
-//   5) жеңіліс: lose дыбысы + деңгей қайта жүктеледі
-//   6) дыбыс баптауы save.json-да, «қолданбаны қайта ашқанда» сол мән
-// Нәтиже: Logs/SmokeTest/sound_report.txt + PNG. Шын save.json тест соңында қайтарылады.
 public static class SoundPassSmokeTest
 {
     static int step;
@@ -119,13 +110,12 @@ public static class SoundPassSmokeTest
         if (now - stepTime < 3.0) return;
         stepTime = now;
 
-        // сахна жаңа жүктелді / crossfade әлі жүріп жатыр — келесі тексеруді күтеміз (ең көбі 4 рет)
         if ((step == 1 || step == 5) && PlayingMusicCount() > 1 && waits++ < 4) return;
         waits = 0;
 
         switch (step)
         {
-            case 0: // мәзір
+            case 0:
             {
                 Check(AM != null, "AudioManager created automatically (DontDestroyOnLoad)");
                 Check(AM.CurrentMusic == AM.Bank.menuMusic && PlayingMusic() != null, "menu: menu music is playing");
@@ -135,7 +125,7 @@ public static class SoundPassSmokeTest
                 Check(ps != null && ps.volumeSlider != null && ps.sfxSlider != null && ps.sfxSlider != ps.volumeSlider,
                       "Settings: Music and SFX sliders are wired");
                 Object.FindAnyObjectByType<MenuButtons>().Settings();
-                ps.sfxSlider.value = 0.5f;          // onValueChanged → ProfileSettings.SetSfxVolume
+                ps.sfxSlider.value = 0.5f;
                 ps.volumeSlider.value = 0.25f;
                 Check(Mathf.Abs(MixerDb("SfxVolume") - (-6.02f)) < 0.1f, $"SFX slider 0.5 -> {MixerDb("SfxVolume"):0.00} dB (expected -6.02)");
                 Check(Mathf.Abs(MixerDb("MusicVolume") - (-12.04f)) < 0.1f, $"Music slider 0.25 -> {MixerDb("MusicVolume"):0.00} dB (expected -12.04)");
@@ -145,7 +135,7 @@ public static class SoundPassSmokeTest
                 GameSession.Play(L(0));
                 break;
             }
-            case 1: // Outpost
+            case 1:
             {
                 Check(AM.CurrentMusic == AM.Bank.levelMusic, "level: switched to level music");
                 Dump("outpost");
@@ -167,7 +157,7 @@ public static class SoundPassSmokeTest
                 GameSession.Play(L(1));
                 break;
             }
-            case 2: // Level1 — музыка жалғасады
+            case 2:
             {
                 Dump("level1");
                 float t = PlayingMusic().time;
@@ -176,7 +166,7 @@ public static class SoundPassSmokeTest
                 Object.FindAnyObjectByType<PauseMenu>().Pause();
                 break;
             }
-            case 3: // пауза
+            case 3:
             {
                 Check(AM.IsPaused && AudioListener.pause, "pause: Paused snapshot + SFX paused");
                 Check(PlayingMusic() != null && PlayingMusic().ignoreListenerPause, "pause: music keeps playing (softer, lowpass)");
@@ -186,11 +176,11 @@ public static class SoundPassSmokeTest
                 Object.FindAnyObjectByType<Health>().TakeDamage(99);
                 break;
             }
-            case 4: // жеңіліс → қайта жүктелді
+            case 4:
             {
                 Check(SceneManager.GetActiveScene().name == L(1).sceneName && Object.FindAnyObjectByType<Health>().hp > 0,
                       "lose: lose sound + level restarted");
-                // «қолданбаны жауып ашу»
+
                 SaveSystem.Load();
                 Check(Mathf.Approximately(SaveSystem.Settings.sfxVolume, 0.5f) && Mathf.Approximately(SaveSystem.Settings.musicVolume, 0.25f),
                       $"save.json after reload: music {SaveSystem.Settings.musicVolume}, sfx {SaveSystem.Settings.sfxVolume}");

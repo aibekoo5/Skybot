@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// Деңгейдегі жалпы (global) URP Volume-да тұрады: Bloom, Color Adjustments, Vignette.
-// Juice өшірілсе (before/after бейнесі) — Volume салмағы 0, яғни «эффектісіз» сурет.
 [RequireComponent(typeof(Volume))]
 public class JuiceVolume : MonoBehaviour
 {
@@ -17,8 +15,5 @@ public class JuiceVolume : MonoBehaviour
 
     void OnDestroy() => Juice.EnabledChanged -= Apply;
 
-    void Apply(bool on)
-    {
-        if (volume != null) volume.weight = on ? 1f : 0f;
-    }
+    void Apply(bool on) => volume.weight = on ? 1f : 0f;
 }

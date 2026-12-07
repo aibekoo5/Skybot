@@ -4,10 +4,6 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 
-// Tools → Cloud Strike → Swap Hero To Y Bot
-// 1) Y Bot.fbx (BOT Shooter Pack) және Y Bot@Boxing.fbx-ті Humanoid етіп импорттайды
-// 2) Барлық деңгейде ойыншының Swat моделін Y Bot-қа ауыстырады (анимациялар сол күйі — Humanoid)
-// Swat енді жауларда (Rifleman, Brawler) қолданылады.
 public static class CharacterPacks
 {
     public const string YBotPath = "Assets/Models/YBot/Y Bot.fbx";
@@ -49,7 +45,6 @@ public static class CharacterPacks
         imp.importAnimation = false;
         imp.SaveAndReimport();
 
-        // материалдарды шығарып, URP Lit-ке ауыстырамыз (түсі сақталады)
         string dir = "Assets/Models/YBot/Materials";
         if (!AssetDatabase.IsValidFolder(dir)) AssetDatabase.CreateFolder("Assets/Models/YBot", "Materials");
         foreach (var m in AssetDatabase.LoadAllAssetsAtPath(YBotPath).OfType<Material>().ToArray())
@@ -91,7 +86,7 @@ public static class CharacterPacks
             c.keepOriginalOrientation = true;
             c.lockRootHeightY = true;
             c.keepOriginalPositionY = true;
-            c.lockRootPositionXZ = false;   // орнында ойналады (root motion елемейміз)
+            c.lockRootPositionXZ = false;
             c.keepOriginalPositionXZ = true;
         }
         imp.clipAnimations = clips;
@@ -101,7 +96,7 @@ public static class CharacterPacks
     static void Swap(string path, GameObject model, Avatar avatar)
     {
         var scene = EditorSceneManager.OpenScene(path, OpenSceneMode.Single);
-        var mv = Object.FindFirstObjectByType<Movement>(FindObjectsInactive.Include);
+        var mv = Object.FindAnyObjectByType<Movement>(FindObjectsInactive.Include);
         if (mv == null || mv.anim == null) { Debug.LogWarning($"[YBot] {path}: Movement/anim табылмады"); return; }
 
         Transform player = mv.transform;
@@ -114,7 +109,7 @@ public static class CharacterPacks
         hero.transform.localPosition = oldModel.localPosition;
         hero.transform.localRotation = oldModel.localRotation;
         hero.transform.localScale = Vector3.one * HeightScale(oldModel.gameObject, hero);
-        hero.transform.SetSiblingIndex(oldModel.GetSiblingIndex());   // PlayerProfile бірінші рендерерді бояйды
+        hero.transform.SetSiblingIndex(oldModel.GetSiblingIndex());
 
         var anim = hero.GetComponent<Animator>();
         if (anim == null) anim = hero.AddComponent<Animator>();
@@ -126,7 +121,6 @@ public static class CharacterPacks
         mv.anim = anim;
         EditorUtility.SetDirty(mv);
 
-        // мылтық жаңа қолдарға бекітіледі
         foreach (var hold in player.GetComponentsInChildren<GunHold>(true))
         {
             hold.body = anim;

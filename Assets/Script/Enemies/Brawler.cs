@@ -1,31 +1,16 @@
 using UnityEngine;
 
-// BRAWLER — боксшы (Swat, мылтықсыз). АТПАЙДЫ. Ойыншыны көрсе өте жылдам жүгіріп келіп,
-// жақыннан ұрады. Rifleman-нан әлдеқайда жылдам (6.5 м/с — ойыншыдан да сәл жылдам).
-//
-//  Idle ──көрді──▶ Chase ──жақын (≤ 1.7 м) + экранда──▶ WindUp (0.6 с: қызыл, бокс қалпы)
-//   ▲               ▲ │ көрмей қалды (3 с)                     │
-//   └───────────────┘ ▼                                         ▼
-//                   Idle            Recover (1.2 с) ◀──── Punch (соққы бір рет тексеріледі)
-//
-// Әділдік: WindUp кезінде тоқтап тұрады, соққы бағыты бекітіледі —
-// ойыншы ескертуді көріп артқа шегінсе, соққы жетпейді.
 public class Brawler : EnemyBase
 {
     public enum State { Idle, Chase, WindUp, Punch, Recover }
 
-    [Header("Баланс (Assets/Data/Enemies/BrawlerStats.asset)")]
     [SerializeField] BrawlerStats stats;
-    protected override EnemyStats BaseStats => stats;
-
-    [Header("Chase")]
-    [SerializeField] Transform[] waypoints;          // міндетті емес: көрмей тұрғанда күзетеді
-    [SerializeField] AudioClip shoutClip;            // ойыншыны көргенде айқайлайды
+    [SerializeField] AudioClip shoutClip;
 
     public State Current { get; private set; }
+    protected override EnemyStats BaseStats => stats;
 
-    float stateTime, lastSeen, waitUntil, nextShout;
-    int wp;
+    float lastSeen, nextShout;
     Vector3 lockedDir;
     bool hitDone;
 
@@ -46,14 +31,14 @@ public class Brawler : EnemyBase
         switch (Current)
         {
             case State.Idle:
-                if (sees) { Enter(State.Chase); break; }
-                Wander();
+                if (sees) Enter(State.Chase);
+                else PatrolStep(stats.waypointWait);
                 break;
 
             case State.Chase:
                 agent.SetDestination(player.position);
-                if (!sees && Time.time - lastSeen > stats.forgetTime) { Enter(State.Idle); break; }
-                if (FlatDistanceToPlayer() <= stats.attackRange && IsOnScreen()) Enter(State.WindUp);
+                if (!sees && Time.time - lastSeen > stats.forgetTime) Enter(State.Idle);
+                else if (FlatDistanceToPlayer() <= stats.attackRange && IsOnScreen()) Enter(State.WindUp);
                 break;
 
             case State.WindUp:
@@ -84,34 +69,32 @@ public class Brawler : EnemyBase
         switch (s)
         {
             case State.Idle:
-                agent.isStopped = false;
-                agent.speed = stats.walkSpeed;
-                agent.updateRotation = true;
-                break;
             case State.Chase:
                 agent.isStopped = false;
-                agent.speed = stats.runSpeed;
                 agent.updateRotation = true;
-                // жаңа көрді (Idle-ден) — айқайлап, жүгіреді
-                if (prev == State.Idle && Time.time >= nextShout)
+                agent.speed = s == State.Chase ? stats.runSpeed : stats.walkSpeed;
+                if (s == State.Idle) GoToWaypoint();
+                if (s == State.Chase && prev == State.Idle && Time.time >= nextShout)
                 {
                     PlaySound(shoutClip, 1f, 0.1f);
                     nextShout = Time.time + stats.shoutCooldown;
                 }
                 break;
+
             case State.WindUp:
-                agent.isStopped = true;
-                agent.velocity = Vector3.zero;
+                StopAgent();
                 agent.updateRotation = false;
-                // бағыт ОСЫ сәтте бекітіледі
-                lockedDir = player.position - transform.position; lockedDir.y = 0f;
+                lockedDir = player.position - transform.position;
+                lockedDir.y = 0f;
                 lockedDir = lockedDir.sqrMagnitude > 0.001f ? lockedDir.normalized : transform.forward;
                 transform.rotation = Quaternion.LookRotation(lockedDir);
                 PlayTelegraphSound();
                 break;
+
             case State.Punch:
                 hitDone = false;
                 break;
+
             case State.Recover:
                 agent.isStopped = true;
                 agent.updateRotation = false;
@@ -119,39 +102,23 @@ public class Brawler : EnemyBase
         }
     }
 
-    void Wander()
-    {
-        if (waypoints == null || waypoints.Length == 0) { agent.isStopped = true; return; }
-        if (agent.pathPending || agent.remainingDistance > 0.3f) return;
-        if (waitUntil == 0f) waitUntil = Time.time + stats.waypointWait;
-        if (Time.time < waitUntil) return;
-        waitUntil = 0f;
-        wp = (wp + 1) % waypoints.Length;
-        if (waypoints[wp] != null) agent.SetDestination(waypoints[wp].position);
-    }
-
     void TryHit()
     {
         Vector3 d = player.position - transform.position;
-        float dy = Mathf.Abs(d.y); d.y = 0f;
-        if (d.magnitude <= stats.hitRange && dy < stats.hitHeight && Vector3.Angle(lockedDir, d) <= stats.hitAngle * 0.5f)
-        {
-            HurtPlayer(stats.damage);
-            if (playerRb != null) playerRb.linearVelocity = lockedDir * stats.knockback + Vector3.up * stats.knockUp;
-        }
-    }
+        float dy = Mathf.Abs(d.y);
+        d.y = 0f;
+        bool inReach = d.magnitude <= stats.hitRange && dy < stats.hitHeight && Vector3.Angle(lockedDir, d) <= stats.hitAngle * 0.5f;
+        if (!inReach) return;
 
-    public override void SetPatrolPoints(Transform[] points) => waypoints = points;
+        HurtPlayer(stats.damage);
+        if (playerRb != null) playerRb.linearVelocity = lockedDir * stats.knockback + Vector3.up * stats.knockUp;
+    }
 
     protected override void OnHit()
     {
-        if (Current == State.Idle) { lastSeen = Time.time; FacePlayer(720f); Enter(State.Chase); }
-    }
-
-    protected override void OnDrawGizmosSelected()
-    {
-        base.OnDrawGizmosSelected();
-        Gizmos.color = Color.red;
-        if (stats != null) Gizmos.DrawWireSphere(transform.position, stats.attackRange);
+        if (Current != State.Idle) return;
+        lastSeen = Time.time;
+        FacePlayer(720f);
+        Enter(State.Chase);
     }
 }

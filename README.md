@@ -62,7 +62,7 @@ only the platforms (Ground layer), so they do not walk off the edge.
 
 ### Sound sources and licenses
 
-**Made by us (CC0).** These are synthesised from math (oscillators, noise and envelopes) by
+**Made by us (CC0).** These are synthesised from math (oscillators, noise and envelopes) by `Tools/gen_sounds.py`.
 
 | File | Used for |
 |---|---|
@@ -98,6 +98,13 @@ only the platforms (Ground layer), so they do not walk off the edge.
 - `Tools → Cloud Strike → Build Juice Pass (Assignment 13)` (re-run safe), `Tools → Cloud Strike → Smoke Test Juice Pass` (37 checks, PNG in `Logs/SmokeTest`)
 - Script map: [`Docs/ScriptMap_Week13.png`](Docs/ScriptMap_Week13.png)
 
+## Design pass and code clean-up (before the defense)
+- `Tools → Cloud Strike → Apply Design Pass`: sky gradient background with clouds on the menu screens, rounded buttons with a soft shadow, see-through panels, bigger title text with a shadow, wider HUD counter plate
+- HUD: lost hearts stay visible as dark hearts, the last heart pulses
+- Hero color from Settings works again (the colour list in the scenes was empty)
+- Code: comments removed, repeated enemy code (patrol, laser, firing) moved into `EnemyBase`, one-off editor tools removed
+- Explainer for weeks 8–13: [`Docs/CloudStrike_Explained.html`](Docs/CloudStrike_Explained.html)
+
 ## Docs
-- Game Design Document: [`Docs/SkyBot_GDD.pdf`](Docs/SkyBot_GDD.pdf)
+- Game Design Document: [`Docs/CloudStrike_GDD.pdf`](Docs/CloudStrike_GDD.pdf)
 - AI use: [`AI_LOG.txt`](AI_LOG.txt)

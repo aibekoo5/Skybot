@@ -9,12 +9,6 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
-// Tools → Cloud Strike → Build Outpost Level (Assignment 10)
-// 1) Үш жау префабын жасайды: Rifleman (Swat+мылтық), MachineGun (пулемет), Brawler (Swat+бокс) (+ оқ)
-// 2) Level 2-ні негізге алып (Player, HUD, камера, пауза) жаңа Level1_Outpost сахнасын құрады:
-//    үш аймақ + финал, қабырғалар (көру сызығын бөгейді), NavMeshSurface
-// 3) Build Settings-те Level 2 мен Boss-тың арасына қояды
-// Қайта іске қосуға болады — префабтар мен сахна қайта құрылады.
 public static class OutpostLevelBuilder
 {
     const string ScenePath = "Assets/Scenes/Level1_Outpost.unity";
@@ -36,7 +30,7 @@ public static class OutpostLevelBuilder
         Materials();
 
         CharacterPacks.ImportBoxing();
-        foreach (string old in new[] { "Patroller", "Shooter", "Charger" })   // бірінші нұсқаның префабтары
+        foreach (string old in new[] { "Patroller", "Shooter", "Charger" })
             AssetDatabase.DeleteAsset($"{PrefabDir}/{old}.prefab");
 
         var projectile = BuildProjectile();
@@ -49,8 +43,6 @@ public static class OutpostLevelBuilder
 
         Debug.Log("[Outpost] Дайын: Level1_Outpost құрылды (3 жау түрі, NavMesh).");
     }
-
-    // ================= материалдар =================
 
     static void Folder(string parent, string name)
     {
@@ -71,7 +63,7 @@ public static class OutpostLevelBuilder
         {
             m.SetFloat("_Smoothness", smooth);
             m.SetFloat("_Metallic", metal);
-            // ескерту (telegraph) жарқылы үшін emission қосулы тұрады
+
             m.EnableKeyword("_EMISSION");
             m.globalIlluminationFlags = MaterialGlobalIlluminationFlags.RealtimeEmissive;
             m.SetColor("_EmissionColor", emission ?? Color.black);
@@ -93,8 +85,6 @@ public static class OutpostLevelBuilder
         mLaser = Mat("Laser", new Color(1f, 0.1f, 0.05f, 1f), unlit: true);
         mBolt = Mat("Bolt", new Color(1f, 0.5f, 0.1f), 0.5f, 0f, new Color(3f, 1.2f, 0.2f));
     }
-
-    // ================= бөлшектер =================
 
     static GameObject Prim(PrimitiveType type, string name, Transform parent, Vector3 pos, Vector3 scale,
                            Material mat, Vector3 euler = default, bool keepCollider = false)
@@ -187,11 +177,9 @@ public static class OutpostLevelBuilder
         return prefab;
     }
 
-    // ================= префабтар =================
-
     static GameObject BuildProjectile()
     {
-        var root = Prim(PrimitiveType.Sphere, "EnemyBolt", null, Vector3.zero, new Vector3(0.09f, 0.09f, 0.22f), mBolt);   // кішкентай, ұзынша оқ
+        var root = Prim(PrimitiveType.Sphere, "EnemyBolt", null, Vector3.zero, new Vector3(0.09f, 0.09f, 0.22f), mBolt);
         root.AddComponent<EnemyProjectile>();
         var light = new GameObject("Glow").AddComponent<Light>();
         light.transform.SetParent(root.transform, false);
@@ -210,7 +198,7 @@ public static class OutpostLevelBuilder
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    static readonly Color RedTint = new Color(1f, 0.45f, 0.4f);   // Rifleman мен Brawler — қызыл скин
+    static readonly Color RedTint = new Color(1f, 0.45f, 0.4f);
 
     static AudioClip Sfx(string name) => AssetDatabase.LoadAssetAtPath<AudioClip>($"Assets/Audio/Enemies/{name}.wav");
 
@@ -251,7 +239,6 @@ public static class OutpostLevelBuilder
         t.canTransitionToSelf = false;
     }
 
-    // Rifleman: Locomotion (тұру/жүру/жүгіру) ⇄ Aim, Fire (оқ) → Aim, Die
     static AnimatorController RiflemanController()
     {
         var c = NewController("RiflemanAnimator", out var sm);
@@ -286,7 +273,6 @@ public static class OutpostLevelBuilder
         return c;
     }
 
-    // Brawler: Locomotion (тұру/жүгіру — мылтықсыз) ⇄ Boxing, Die
     static AnimatorController BrawlerController()
     {
         var c = NewController("BrawlerAnimator", out var sm);
@@ -311,7 +297,6 @@ public static class OutpostLevelBuilder
         return c;
     }
 
-    // Swat моделі + Animator; түбірінде collider, NavMeshAgent
     static GameObject Humanoid(string name, float speed, AnimatorController ctrl, out Animator anim)
     {
         var root = Root(name, 0.35f, 1.8f, speed);
@@ -326,7 +311,6 @@ public static class OutpostLevelBuilder
         return root;
     }
 
-    // RIFLEMAN — Swat + мылтық: жүреді, қуады, көздеп атады
     static GameObject BuildRifleman(GameObject projectile, AnimatorController ctrl)
     {
         var root = Humanoid("Rifleman", 1.6f, ctrl, out Animator anim);
@@ -355,13 +339,12 @@ public static class OutpostLevelBuilder
         SetRendererArray(e, anim.GetComponentsInChildren<SkinnedMeshRenderer>());
         Set(e, "shotClip", Sfx("rifle_shot"));
         var so = new SerializedObject(e);
-        so.FindProperty("bodyTint").colorValue = RedTint;   // Brawler сияқты қызыл
+        so.FindProperty("bodyTint").colorValue = RedTint;
         so.FindProperty("stats").objectReferenceValue = AssetDatabase.LoadAssetAtPath<RiflemanStats>("Assets/Data/Enemies/RiflemanStats.asset");
         so.ApplyModifiedPropertiesWithoutUndo();
         return Save(root, "Rifleman");
     }
 
-    // BRAWLER — Swat, мылтықсыз, бокс: өте жылдам жүгіреді, жақыннан ұрады
     static GameObject BuildBrawler(AnimatorController ctrl)
     {
         var root = Humanoid("Brawler", 6.5f, ctrl, out Animator anim);
@@ -380,12 +363,11 @@ public static class OutpostLevelBuilder
         var so = new SerializedObject(e);
         so.FindProperty("bodyTint").colorValue = RedTint;
         so.FindProperty("shoutClip").objectReferenceValue = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Audio/Enemies/surprised-male-scream.mp3");
-        so.FindProperty("stats").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BrawlerStats>("Assets/Data/Enemies/BrawlerStats.asset");   // Assignment 11: баланс asset-те
+        so.FindProperty("stats").objectReferenceValue = AssetDatabase.LoadAssetAtPath<BrawlerStats>("Assets/Data/Enemies/BrawlerStats.asset");
         so.ApplyModifiedPropertiesWithoutUndo();
         return Save(root, "Brawler");
     }
 
-    // MACHINE GUN — штатив, қапшықтар, айналмалы үш ұңғы, қалқан. NavMeshAgent ЖОҚ — қозғалмайды.
     static GameObject BuildTurret(GameObject projectile)
     {
         var root = new GameObject("MachineGun");
@@ -395,14 +377,13 @@ public static class OutpostLevelBuilder
         src.playOnAwake = false; src.spatialBlend = 1f; src.minDistance = 6f; src.maxDistance = 45f;
         var t = root.transform;
 
-        // қапшықтар (жартылай шеңбер, алдында) — тек көрініс, collider жоқ
         for (int i = 0; i < 7; i++)
         {
             float a = Mathf.Lerp(-80f, 80f, i / 6f);
             Vector3 p = Quaternion.Euler(0, a, 0) * new Vector3(0, 0.22f, 1.15f);
             Prim(PrimitiveType.Capsule, $"Sandbag {i}", t, p, new Vector3(0.45f, 0.42f, 0.45f), mSand, new Vector3(0, a, 90));
         }
-        // штатив
+
         for (int i = 0; i < 3; i++)
         {
             float a = i * 120f;
@@ -411,7 +392,6 @@ public static class OutpostLevelBuilder
         }
         Prim(PrimitiveType.Cylinder, "Post", t, new Vector3(0, 0.85f, 0), new Vector3(0.12f, 0.15f, 0.12f), mDark);
 
-        // бұрылатын бас
         var yaw = Empty("YawPivot", t, new Vector3(0, 1.05f, 0));
         var body = Prim(PrimitiveType.Cube, "GunBody", yaw, new Vector3(0, 0, 0.05f), new Vector3(0.32f, 0.3f, 0.75f), mOlive);
         var ammo = Prim(PrimitiveType.Cube, "AmmoBox", yaw, new Vector3(-0.3f, -0.05f, 0f), new Vector3(0.25f, 0.28f, 0.35f), mOlive);
@@ -419,7 +399,6 @@ public static class OutpostLevelBuilder
         var shield = Prim(PrimitiveType.Cube, "Shield", yaw, new Vector3(0, 0.05f, 0.42f), new Vector3(0.95f, 0.6f, 0.05f), mOlive);
         Prim(PrimitiveType.Cube, "Handle", yaw, new Vector3(0, 0.05f, -0.4f), new Vector3(0.3f, 0.08f, 0.08f), mDark);
 
-        // ұңғылар: айналатын топ (Z осі бойымен)
         var barrels = Empty("Barrels", yaw, new Vector3(0, 0.02f, 0.45f));
         Renderer shroud = Prim(PrimitiveType.Cylinder, "Shroud", barrels, new Vector3(0, 0, 0.12f), new Vector3(0.2f, 0.14f, 0.2f), mDark, new Vector3(90, 0, 0)).GetComponent<Renderer>();
         for (int i = 0; i < 3; i++)
@@ -449,30 +428,25 @@ public static class OutpostLevelBuilder
         return Save(root, "MachineGun");
     }
 
-    // ================= сахна =================
-
     static Transform outpost;
 
     static GameObject Block(string name, Vector3 center, Vector3 size, Material mat, bool ground = false)
     {
         var go = Prim(PrimitiveType.Cube, name, outpost, center, size, mat, default, keepCollider: true);
         go.isStatic = true;
-        if (ground) { go.layer = 3; go.tag = "Ground"; }   // Movement секіру үшін Ground layer
+        if (ground) { go.layer = 3; go.tag = "Ground"; }
         return go;
     }
 
-    // Y — жоғарғы бетінің биіктігі; блок жерден басталады
     static GameObject Wall(string name, float x, float z, float sx, float sz, float h, Material mat = null)
         => Block(name, new Vector3(x, h * 0.5f, z), new Vector3(sx, h, sz), mat ?? mWall);
 
     static void BuildScene(GameObject riflemanPf, GameObject turretPf, GameObject brawlerPf)
     {
-        // Level 2-нің көшірмесі: Player, Canvas (HUD, пауза), камера, жарық сақталады
         var src = EditorSceneManager.OpenScene(SourceScene, OpenSceneMode.Single);
         EditorSceneManager.SaveScene(src, ScenePath, true);
         var scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
-        // монетаның үлгісі
         GameObject coinTemplate = null;
         var coinsRoot = scene.GetRootGameObjects().FirstOrDefault(g => g.name == "Coins");
         if (coinsRoot != null && coinsRoot.transform.childCount > 0)
@@ -481,17 +455,14 @@ public static class OutpostLevelBuilder
             coinTemplate.name = "CoinTemplate";
         }
 
-        // Level 2-нің картасын өшіреміз
         string[] remove = { "Spawner", "Coins", "ExitGate", "Level2_Map", "Enemys", "Level2_Hazards", "PlatformRoot", "Heart", "Outpost", "Enemies", "Pickups", "EnemyGate" };
         foreach (var g in scene.GetRootGameObjects())
             if (remove.Contains(g.name)) Object.DestroyImmediate(g);
 
         outpost = new GameObject("Outpost").transform;
 
-        // ---------- аралдар, көпірлер, бекініс қабырғалары, жабулар (week 12: бұлттардың үстінде) ----------
         SkyLevelsBuilder.BuildOutpostIslandsUnder(outpost);
 
-        // ---------- NavMesh ----------
         var surface = outpost.gameObject.AddComponent<NavMeshSurface>();
         surface.collectObjects = CollectObjects.Children;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
@@ -501,26 +472,21 @@ public static class OutpostLevelBuilder
         AssetDatabase.DeleteAsset(navPath);
         AssetDatabase.CreateAsset(surface.navMeshData, navPath);
 
-        // ---------- жаулар ----------
         var enemies = new GameObject("Enemies").transform;
         var wpRoot = new GameObject("Waypoints").transform;
 
-        // 1-аймақ: Rifleman — үйрену (жүреді, көрсе атады, қашсаң қуады)
-        Place(riflemanPf, enemies, "Rifleman A", new Vector3(0f, 0, 12f), 90f,   // бүйірімен тұрады — бірден көрмейді
+        Place(riflemanPf, enemies, "Rifleman A", new Vector3(0f, 0, 12f), 90f,
               Waypoints(wpRoot, "A", new Vector3(-6, 0, 7), new Vector3(6, 0, 7), new Vector3(6, 0, 17), new Vector3(-1, 0, 17)));
 
-        // 2-аймақ: пулемет (платформада, қозғалмайды) + Brawler (жылдам, жақыннан ұрады)
         Place(turretPf, enemies, "MachineGun A", new Vector3(-7f, 1f, 35f), 160f);
         Place(brawlerPf, enemies, "Brawler A", new Vector3(7f, 0, 30f), 200f,
               Waypoints(wpRoot, "B", new Vector3(8, 0, 25), new Vector3(9, 0, 35)));
 
-        // 3-аймақ — үш түрі бірге
         Place(brawlerPf, enemies, "Brawler B", new Vector3(-6f, 0, 48f), 160f);
         Place(turretPf, enemies, "MachineGun B", new Vector3(8.5f, 1f, 57.5f), 210f);
         Place(riflemanPf, enemies, "Rifleman B", new Vector3(-8f, 0, 55f), 150f,
               Waypoints(wpRoot, "C", new Vector3(-10, 0, 56), new Vector3(-10, 0, 46), new Vector3(-2, 0, 56)));
 
-        // ---------- монеталар мен жүректер ----------
         var pickups = new GameObject("Pickups").transform;
         if (coinTemplate != null)
         {
@@ -542,15 +508,13 @@ public static class OutpostLevelBuilder
                 h.transform.position = p;
             }
 
-        // ---------- қақпа мен шығыс ----------
         var gate = new GameObject("EnemyGate");
         var door = Prim(PrimitiveType.Cube, "Door", gate.transform, new Vector3(0, 1.75f, 59f), new Vector3(4f, 3.5f, 0.6f), mDoor, default, keepCollider: true);
         var exit = Prim(PrimitiveType.Cube, "Exit", gate.transform, new Vector3(0, 1.5f, 61f), new Vector3(4f, 3f, 1.5f), mVisor, default, keepCollider: true);
         exit.tag = "Exit";
         exit.GetComponent<Collider>().isTrigger = true;
 
-        // ---------- ойыншы ----------
-        var mv = Object.FindFirstObjectByType<Movement>(FindObjectsInactive.Include);
+        var mv = Object.FindAnyObjectByType<Movement>(FindObjectsInactive.Include);
         var eg = gate.AddComponent<EnemyGate>();
         Set(eg, "door", door);
         Set(eg, "exitTrigger", exit);
@@ -604,7 +568,7 @@ public static class OutpostLevelBuilder
     {
         var list = EditorBuildSettings.scenes.ToList();
         list.RemoveAll(s => s.path == ScenePath);
-        int i = list.FindIndex(s => s.path == "Assets/Scenes/Main menu.unity");   // мәзірден кейін — бірінші деңгей
+        int i = list.FindIndex(s => s.path == "Assets/Scenes/Main menu.unity");
         list.Insert(i >= 0 ? i + 1 : list.Count, new EditorBuildSettingsScene(ScenePath, true));
         EditorBuildSettings.scenes = list.ToArray();
     }

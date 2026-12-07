@@ -1,28 +1,21 @@
 using System.Collections.Generic;
 using UnityEngine;
 
-// save.json-ның ішіндегі барлық нәрсе. JsonUtility тек [Serializable] класс пен
-// List/массивті түсінеді (Dictionary-ді ЕЛЕМЕЙДІ) — сондықтан рекордтар List<LevelRecord>.
-//
-// Мысал:
-// { "version": 1, "unlockedLevels": [1, 2], "records": [ { "level": 1, "bestScore": 1250 } ],
-//   "settings": { "musicVolume": 0.8, "sfxVolume": 0.8, "musicOn": true, "fullscreen": true, "playerName": "Aibek", "playerColor": 0 } }
 [System.Serializable]
 public class SaveData
 {
     public const int CurrentVersion = 1;
 
     public int version = CurrentVersion;
-    public List<int> unlockedLevels = new List<int> { 1 };      // ашық деңгейлердің нөмірлері
-    public List<LevelRecord> records = new List<LevelRecord>();  // әр деңгейдің ең жақсы ұпайы
+    public List<int> unlockedLevels = new List<int> { 1 };
+    public List<LevelRecord> records = new List<LevelRecord>();
     public SettingsData settings = new SettingsData();
 
-    // файл қолмен өзгертілген/ескі болса да — ойын құламауы үшін мәндерді жөндейміз
     public void Repair()
     {
         if (unlockedLevels == null) unlockedLevels = new List<int>();
         unlockedLevels.RemoveAll(n => n < 1);
-        if (!unlockedLevels.Contains(1)) unlockedLevels.Add(1);   // бірінші деңгей әрқашан ашық
+        if (!unlockedLevels.Contains(1)) unlockedLevels.Add(1);
         unlockedLevels.Sort();
 
         if (records == null) records = new List<LevelRecord>();
@@ -31,7 +24,6 @@ public class SaveData
 
         if (settings == null) settings = new SettingsData();
         settings.Repair();
-
         version = CurrentVersion;
     }
 }
@@ -46,18 +38,18 @@ public class LevelRecord
 [System.Serializable]
 public class SettingsData
 {
-    public float musicVolume = 0.8f;   // 0..1 слайдер; микшерге децибелмен беріледі (Log10 × 20)
-    public float sfxVolume = 0.8f;     // week 12: эффектілер слайдері
+    public float musicVolume = 0.8f;
+    public float sfxVolume = 0.8f;
     public bool musicOn = true;
     public bool fullscreen = true;
     public string playerName = "";
-    public int playerColor = 0;       // Settings-тегі dropdown индексі
+    public int playerColor = 0;
 
     public void Repair()
     {
         musicVolume = float.IsNaN(musicVolume) ? 0.8f : Mathf.Clamp01(musicVolume);
         sfxVolume = float.IsNaN(sfxVolume) ? 0.8f : Mathf.Clamp01(sfxVolume);
         if (playerName == null) playerName = "";
-        if (playerColor < 0) playerColor = 0;
+        playerColor = Mathf.Max(0, playerColor);
     }
 }
