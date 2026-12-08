@@ -4,68 +4,62 @@ using UnityEngine.SceneManagement;
 
 public class Health : MonoBehaviour
 {
-    [SerializeField] PlayerStats stats;        // maxHp, қорғаныс уақыты — asset-те
+    [SerializeField] PlayerStats stats;
+    [SerializeField] float fallLimitY = -10f;
     public int hp;
-    public int MaxHp => stats.maxHp;
-
     public AudioClip hurtClip;
     public AudioClip healClip;
 
-    bool invincible;
+    public int MaxHp => stats.maxHp + bonusHearts;
+    public int BonusHearts => bonusHearts;
+
+    bool invincible, gameOver;
+    int bonusHearts;
     Renderer[] renderers;
     AudioSource src;
-    HUD hud;                                   
+    HUD hud;
+
+    void Awake() => bonusHearts = SaveSystem.TakeBonusHearts();
 
     void Start()
     {
-        hp = stats.maxHp;
-
+        hp = MaxHp;
         renderers = GetComponentsInChildren<Renderer>();
         src = GetComponent<AudioSource>();
-
-        hud = FindAnyObjectByType<HUD>();     
-        if (hud != null) hud.SetHearts(hp);     
-
-        Debug.Log("HP: " + hp);
+        hud = FindAnyObjectByType<HUD>();
+        UpdateHud();
     }
 
     void Update()
     {
-        if (transform.position.y < -10f)
-            GameOver();
+        if (transform.position.y < fallLimitY) GameOver();
     }
 
     public void TakeDamage(int dmg)
     {
         if (invincible) return;
 
-        hp -= dmg;
-        if (hp < 0) hp = 0;
-        Debug.Log("OUCH! HP: " + hp);
+        hp = Mathf.Max(hp - dmg, 0);
         AudioManager.PlayVaried(src, hurtClip);
-
-        // week 13: соққы сезілсін — қызыл ұшқын, экран шайқалады, 0.05 с hit stop
         Juice.Play(FxKind.Hurt, transform.position + Vector3.up * 1.1f);
         if (Juice.S != null) { Juice.Shake(Juice.S.shakePlayerHurt); Juice.HitStop(Juice.S.hitStopPlayerHurt); }
+        UpdateHud();
 
-        if (hud != null) hud.SetHearts(hp);     
-
-        if (hp <= 0)
-        {
-            GameOver();
-            return;
-        }
-        StartCoroutine(Invincibility());
+        if (hp <= 0) GameOver();
+        else StartCoroutine(Invincibility());
     }
 
     public void Heal(int amount)
     {
-        hp = Mathf.Min(hp + amount, stats.maxHp);
-        Debug.Log("HEAL! HP: " + hp);
+        hp = Mathf.Min(hp + amount, MaxHp);
         AudioManager.PlayVaried(src, healClip);
-        Juice.Play(FxKind.Heal, transform.position + Vector3.up * 0.2f);   // week 13: жүрек жинады
+        Juice.Play(FxKind.Heal, transform.position + Vector3.up * 0.2f);
+        UpdateHud();
+    }
 
-        if (hud != null) hud.SetHearts(hp);    
+    void UpdateHud()
+    {
+        if (hud != null) hud.SetHearts(hp, MaxHp);
     }
 
     IEnumerator Invincibility()
@@ -87,19 +81,12 @@ public class Health : MonoBehaviour
             if (r != null) r.enabled = v;
     }
 
-    bool gameOverStarted;
-
-    // жеңіліс: lose дыбысы (2D, AudioManager — сахна қайта жүктелсе де соңына дейін естіледі),
-    // экранда хабар, сосын деңгей қайта басталады
     void GameOver()
     {
-        if (gameOverStarted) return;
-        gameOverStarted = true;
-        invincible = true;
-        Debug.Log("GAME OVER");
+        if (gameOver) return;
+        gameOver = invincible = true;
         if (AudioManager.Instance != null) AudioManager.Instance.PlayLose();
-        Movement mv = GetComponent<Movement>();
-        if (mv != null) mv.EndGame("You lose!");
+        GetComponent<Movement>().EndGame(Loc.T("You lose!"));
         StartCoroutine(ReloadAfter(1.6f));
     }
 

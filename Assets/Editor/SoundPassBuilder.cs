@@ -12,16 +12,6 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using Object = UnityEngine.Object;
 
-// Assignment 12 — Sound Pass. Tools → Cloud Strike → Build Sound Pass (қайта іске қосуға болады).
-//  1) аудио файлдарды ретке келтіреді (Assets/Audio/SFX, Assets/Audio/Music) + импорт баптаулары
-//  2) AudioMixer жасайды: Master → Music → MusicBus, Master → SFX → SfxBus,
-//     exposed: MasterVolume / MusicVolume / SfxVolume, снапшоттар Normal / Paused, MusicBus-та Lowpass
-//  3) Resources/SoundBank.asset — AudioManager-дің баптаулары
-//  4) prefab-тар мен сахналардағы БАРЛЫҚ AudioSource → SfxBus, жауларға wind-up / hit / death клиптері
-//  5) Main menu: Effects volume слайдері + dB жазулары
-//
-// Unity-де AudioMixer жасайтын ашық API жоқ (тек Create → Audio Mixer мәзірі), сондықтан мәзір
-// өзі қолданатын ішкі UnityEditor.Audio.AudioMixerController класын reflection арқылы шақырамыз.
 public static class SoundPassBuilder
 {
     const string AudioDir = "Assets/Audio";
@@ -31,9 +21,8 @@ public static class SoundPassBuilder
     const string BankPath = "Assets/Resources/SoundBank.asset";
     const string MenuScene = "Assets/Scenes/Main menu.unity";
 
-    // микс деңгейлері (Normal снапшот), dB
     const float MusicMixDb = -8f, SfxMixDb = -3f;
-    // Paused снапшот: музыка тыныштау және «қабырғаның арғы жағынан» естілгендей
+
     const float MusicPausedDb = -16f, LowpassNormalHz = 22000f, LowpassPausedHz = 700f;
 
     [MenuItem("Tools/Cloud Strike/Build Sound Pass (Assignment 12)")]
@@ -60,16 +49,12 @@ public static class SoundPassBuilder
         catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
     }
 
-    // =====================================================================
-    // 1) файлдар
-    // =====================================================================
     static void OrganizeFiles()
     {
         Folder("Assets", "Resources");
         Folder(AudioDir, "SFX");
         Folder(AudioDir, "Music");
 
-        // бұрын Assets түбінде жатқан mp3-тер. MoveAsset GUID-ті сақтайды — сілтемелер үзілмейді.
         Move("Assets/Scenes/the_mountain-retro-game-593063.mp3", MusicDir);
         Move("Assets/driken5482-retro-hurt-2-236675.mp3", SfxDir);
         Move("Assets/explosion-in-tight-space-gamemaster-audio-no-reverb-tail-1-00-00.mp3", SfxDir);
@@ -103,7 +88,6 @@ public static class SoundPassBuilder
             AudioImporterSampleSettings s = imp.defaultSampleSettings;
             if (music)
             {
-                // ұзын трек: жадқа толық ашпай, ағынмен ойнатамыз (телефон жады үшін)
                 s.loadType = AudioClipLoadType.Streaming;
                 s.compressionFormat = AudioCompressionFormat.Vorbis;
                 s.quality = 0.6f;
@@ -111,7 +95,6 @@ public static class SoundPassBuilder
             }
             else
             {
-                // қысқа эффект: бірден ойнау үшін жадқа ашылған күйде
                 s.loadType = AudioClipLoadType.DecompressOnLoad;
                 s.compressionFormat = AudioCompressionFormat.Vorbis;
                 s.quality = 0.7f;
@@ -122,9 +105,6 @@ public static class SoundPassBuilder
         }
     }
 
-    // =====================================================================
-    // 2) микшер (reflection — Unity-дің ішкі редактор класы)
-    // =====================================================================
     const BindingFlags BF = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static;
 
     static Type EdType(string fullName)
@@ -175,14 +155,12 @@ public static class SoundPassBuilder
         object sfx = NewGroup(ctrl, "SFX", master);
         object sfxBus = NewGroup(ctrl, "SfxBus", sfx);
 
-        // MusicBus-қа Lowpass (Paused снапшотта жабылады)
         object lowpass = Activator.CreateInstance(effT, BF, null, new object[] { "Lowpass" }, null);
         Call(ctrl, "AddNewSubAsset", lowpass, false);
         Call(lowpass, "PreallocateGUIDs");
         Call(musicBus, "InsertEffect", lowpass, 1);
         string cutoffName = FindParam(lowpass, "cutoff");
 
-        // снапшоттар: бастапқысы → Normal, оның көшірмесі → Paused
         Array snaps = (Array)Prop(ctrl, "snapshots");
         object normal = snaps.GetValue(0);
         ((Object)normal).name = "Normal";
@@ -198,19 +176,17 @@ public static class SoundPassBuilder
         Call(lowpass, "SetValueForParameter", ctrl, normal, cutoffName, LowpassNormalHz);
         Call(lowpass, "SetValueForParameter", ctrl, paused, cutoffName, LowpassPausedHz);
 
-        // Audio Mixer терезесіндегі «View» — қай топтар көрінеді (жаңа asset-те view жоқ)
         SetView(ctrl, master, music, musicBus, sfx, sfxBus);
 
         SetProp(ctrl, "TargetSnapshot", normal);
         SetProp(ctrl, "startSnapshot", normal);
 
-        // ойыншының слайдерлері: Master / Music / SFX топтарының дыбыс деңгейі (exposed)
         Expose(ctrl, pathT, master, "MasterVolume");
         Expose(ctrl, pathT, music, "MusicVolume");
         Expose(ctrl, pathT, sfx, "SfxVolume");
 
         AudioMixer mixer = (AudioMixer)ctrl;
-        mixer.updateMode = AudioMixerUpdateMode.UnscaledTime;   // пауза (timeScale = 0) кезінде снапшот ауысуы жүру үшін
+        mixer.updateMode = AudioMixerUpdateMode.UnscaledTime;
         EditorUtility.SetDirty(mixer);
         AssetDatabase.SaveAssets();
         AssetDatabase.ImportAsset(MixerPath);
@@ -247,7 +223,6 @@ public static class SoundPassBuilder
 
     static string FindParam(object effect, string contains)
     {
-        // эффект параметрлерінің аттары native жақта — MixerEffectDefinitions-тан сұраймыз
         Type defs = EdType("UnityEditor.Audio.MixerEffectDefinitions");
         Array ps = (Array)Call(defs, "GetEffectParameters", Prop(effect, "effectName"));
         var names = new List<string>();
@@ -263,7 +238,6 @@ public static class SoundPassBuilder
         object path = Activator.CreateInstance(pathT, BF, null, new[] { group, guid }, null);
         Call(ctrl, "AddExposedParameter", path);
 
-        // жаңа параметрдің аты «MyExposedParam» — өз атымызға ауыстырамыз
         Array arr = (Array)Prop(ctrl, "exposedParameters");
         for (int i = 0; i < arr.Length; i++)
         {
@@ -277,9 +251,6 @@ public static class SoundPassBuilder
         try { Call(ctrl, "OnChangedExposedParameter"); } catch (MissingMethodException) { }
     }
 
-    // =====================================================================
-    // 3) SoundBank
-    // =====================================================================
     static AudioClip Clip(string path)
     {
         AudioClip c = AssetDatabase.LoadAssetAtPath<AudioClip>(path);
@@ -309,9 +280,6 @@ public static class SoundPassBuilder
         return bank;
     }
 
-    // =====================================================================
-    // 4) prefab-тар
-    // =====================================================================
     static void SetupPrefabs(SoundBank bank)
     {
         AudioClip[] hits = { Clip(SfxDir + "/enemy_hit_1.wav"), Clip(SfxDir + "/enemy_hit_2.wav") };
@@ -343,7 +311,6 @@ public static class SoundPassBuilder
                 so.FindProperty("deathClip").objectReferenceValue = death;
                 so.ApplyModifiedPropertiesWithoutUndo();
 
-                // жаудың дыбысы 3D, бірақ алыстан да естілетіндей: wind-up-ты экранға кірмей тұрып естиміз
                 AudioSource src = root.GetComponent<AudioSource>();
                 if (src == null) src = root.AddComponent<AudioSource>();
                 src.playOnAwake = false;
@@ -352,7 +319,7 @@ public static class SoundPassBuilder
                 src.minDistance = 6f;
                 src.maxDistance = 45f;
                 src.dopplerLevel = 0f;
-                src.priority = 64;             // жау шабуылы — маңызды дыбыс
+                src.priority = 64;
                 Route(src, bank);
                 changed = true;
             }
@@ -362,7 +329,6 @@ public static class SoundPassBuilder
         }
     }
 
-    // AudioSource-ты SfxBus-қа бағыттайды (музыка болса — MusicBus). Өзгерсе true.
     static bool Route(AudioSource s, SoundBank bank)
     {
         AudioMixerGroup want = IsMusic(s, bank) ? bank.musicGroup : bank.sfxGroup;
@@ -375,19 +341,15 @@ public static class SoundPassBuilder
     static bool IsMusic(AudioSource s, SoundBank bank) =>
         s.clip != null && (s.clip == bank.menuMusic || s.clip == bank.levelMusic);
 
-    // =====================================================================
-    // 5) сахналар
-    // =====================================================================
     static void SetupScene(string path, SoundBank bank)
     {
         Scene scene = EditorSceneManager.OpenScene(path);
-        bank = AssetDatabase.LoadAssetAtPath<SoundBank>(BankPath);   // OpenScene-нен кейін қайта аламыз
+        bank = AssetDatabase.LoadAssetAtPath<SoundBank>(BankPath);
 
         foreach (AudioSource s in Object.FindObjectsByType<AudioSource>(FindObjectsInactive.Include))
         {
             if (IsMusic(s, bank))
             {
-                // сахнаның өз музыкасы енді керек емес — AudioManager ойнайды (crossfade, үзіліссіз)
                 s.playOnAwake = false;
                 s.enabled = false;
             }
@@ -402,7 +364,6 @@ public static class SoundPassBuilder
             EditorUtility.SetDirty(mv);
         }
 
-        // сахнаға тікелей қойылған жаулар (prefab instance) prefab-тан алады; prefab емес болса — қолмен
         foreach (EnemyBase e in Object.FindObjectsByType<EnemyBase>(FindObjectsInactive.Include))
             if (!PrefabUtility.IsPartOfPrefabInstance(e))
                 Debug.LogWarning("[Sound] enemy is not a prefab instance, check its clips: " + e.name, e);
@@ -426,7 +387,6 @@ public static class SoundPassBuilder
         RectTransform musicLabel = MobileUIBuilder.FindDeep(panel, "MusicVolume");
         Transform rowParent = musicSlider.parent;
 
-        // музыка слайдері: ескі MenuButtons.SetVolume сілтемесін алып тастаймыз — енді ProfileSettings
         Slider ms = musicSlider.GetComponent<Slider>();
         for (int i = ms.onValueChanged.GetPersistentEventCount() - 1; i >= 0; i--)
             UnityEventTools.RemovePersistentListener(ms.onValueChanged, i);
@@ -459,7 +419,7 @@ public static class SoundPassBuilder
         ps.sfxDbText = sfxDb;
         EditorUtility.SetDirty(ps);
 
-        MobileUIBuilder.BuildSettingsPanel(root);   // қатарларды қайта орналастырады (SFX қатары бар)
+        MobileUIBuilder.BuildSettingsPanel(root);
     }
 
     static TextMeshProUGUI DbText(Transform parent, string name)

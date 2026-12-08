@@ -6,12 +6,6 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
-// Tools → Cloud Strike → Smoke Test Sky Levels
-// Әр деңгейді (LevelList ретімен) ашып, 3 с күтеді де тексереді:
-//   * сахна атауы деңгейдің нөміріне сай (LevelN_...)
-//   * LevelData-дағы барлық жау пайда болды, ешқайсысы платформадан құламады
-//   * жүретін жаулар (NavMeshAgent) NavMesh-те тұр, әр жаудың астында Ground бар
-// Скриншот: ойын камерасы + жоғарыдан шолу (Logs/SmokeTest/sky_*.png), есеп sky_report.txt
 public static class SkyLevelsSmokeTest
 {
     static int level;
@@ -97,7 +91,6 @@ public static class SkyLevelsSmokeTest
         Overview($"sky_{d.levelNumber}_overview");
     }
 
-    // жоғарыдан шолу: Ground коллайдерлерінің шекарасы бойынша уақытша камера
     static void Overview(string name)
     {
         Bounds b = default; bool has = false;

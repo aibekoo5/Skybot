@@ -8,25 +8,16 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 using static MobileUIBuilder;
 
-// Tools → Cloud Strike → Build Data And Saves (Assignment 11)
-// 1) Assets/Data-да баланс asset-терін жасайды (PlayerStats, үш EnemyStats, PatrollerStats,
-//    BossStats, ItemValues) — мәндері бұрын кодта/prefab-та тұрған сандармен бірдей.
-// 2) Төрт LevelData + Resources/LevelList жасайды.
-// 3) Prefab-тар мен сахналарға asset сілтемелерін қояды; Outpost жауларын және Level1/Level 2
-//    спаунерлерін сахнадан LevelData-ға көшіреді (енді оларды LevelRunner жасайды).
-// 4) Main menu-ге Level Select + Reset progress (растау терезесімен) + сақтау статусын қосады.
-// Қайта іске қосуға болады: бар asset-тердің мәндерін ӨЗГЕРТПЕЙДІ (сенің баптауларың қалады).
 public static class DataSavesBuilder
 {
     const string DataDir = "Assets/Data";
     const string MenuScene = "Assets/Scenes/Main menu.unity";
 
-    // ескі Spawner-лердегі заттар (Bomb, Rock, Heart) — GUID бойынша
     static readonly string[] WaveHazardGuids =
     {
-        "7199024f64feff841887f4d99ea7bcd3",   // BombHazard 1
-        "7d3ee687cd822524bbe6f9fd4c6a2f2a",   // Rock
-        "35ffb05ada7ecfb4a90bfc19896b144c",   // Heart 1
+        "7199024f64feff841887f4d99ea7bcd3",
+        "7d3ee687cd822524bbe6f9fd4c6a2f2a",
+        "35ffb05ada7ecfb4a90bfc19896b144c",
     };
 
     static PlayerStats player;
@@ -44,7 +35,6 @@ public static class DataSavesBuilder
         Folder(DataDir, "Levels");
         Folder("Assets", "Resources");
 
-        // ---------- 1) баланс asset-тері ----------
         player = Asset<PlayerStats>(DataDir + "/PlayerStats.asset");
         items = Asset<ItemValues>(DataDir + "/ItemValues.asset");
         patroller = Asset<PatrollerStats>(DataDir + "/Enemies/PatrollerStats.asset");
@@ -53,11 +43,10 @@ public static class DataSavesBuilder
         var rifleman = Asset<RiflemanStats>(DataDir + "/Enemies/RiflemanStats.asset");
         var gun = Asset<MachineGunStats>(DataDir + "/Enemies/MachineGunStats.asset", s =>
         {
-            s.maxHp = 4; s.viewDistance = 16f; s.viewAngle = 140f; s.scoreValue = 200;   // prefab-тағы мәндер
+            s.maxHp = 4; s.viewDistance = 16f; s.viewAngle = 140f; s.scoreValue = 200;
         });
         var brawler = Asset<BrawlerStats>(DataDir + "/Enemies/BrawlerStats.asset", s => { s.maxHp = 2; });
 
-        // ---------- prefab-тар ----------
         SetOnPrefab("Assets/Prefabs/Enemies/Rifleman.prefab", typeof(Rifleman), "stats", rifleman);
         SetOnPrefab("Assets/Prefabs/Enemies/MachineGun.prefab", typeof(MachineGunTurret), "stats", gun);
         SetOnPrefab("Assets/Prefabs/Enemies/Brawler.prefab", typeof(Brawler), "stats", brawler);
@@ -65,7 +54,6 @@ public static class DataSavesBuilder
                                      "Assets/Prefabs/BombHazard 1.prefab", "Assets/Prefabs/BossFireball.prefab" })
             SetOnPrefab(p, typeof(Hazard), "items", items);
 
-        // ---------- 2) деңгейлер ----------
         LevelData l1 = Level("Level_01", 1, "Outpost", "Level1_Outpost", LevelGoal.DefeatAllEnemies,
                              "Defeat every enemy - the gate opens", 0f);
         LevelData l2 = Level("Level_02", 2, "Sky Islands", "Level2_SkyIslands", LevelGoal.CollectCoins,
@@ -79,20 +67,18 @@ public static class DataSavesBuilder
         list.levels = new[] { l1, l2, l3, l4 };
         EditorUtility.SetDirty(list);
 
-        AssetDatabase.SaveAssets();   // сахна ашылғанда жаңа asset-тер жадтан түсіп қалмасын
+        AssetDatabase.SaveAssets();
 
-        // ---------- 3) сахналар ----------
         MigrateLevelScene("Level_01", null);
         MigrateLevelScene("Level_02", new HazardWave { halfSize = new Vector2(12f, 2f), spawnHeight = 6f, firstDelay = 1f, interval = 2f });
         MigrateLevelScene("Level_03", new HazardWave { halfSize = new Vector2(1f, 5f), spawnHeight = 12f, firstDelay = 1f, interval = 1.4f });
         MigrateLevelScene("Level_04", null);
 
-        // ---------- 4) мәзір ----------
         BuildMenu();
 
         AssetDatabase.SaveAssets();
         EditorSceneManager.OpenScene(MenuScene);
-        Debug.Log("[Sky Bot] Data and saves built: Assets/Data (stats), 4 LevelData, Resources/LevelList, level select in Main menu.");
+        Debug.Log("Data and saves built: Assets/Data (stats), 4 LevelData, Resources/LevelList, level select in Main menu.");
     }
 
     public static void RunBatch()
@@ -101,15 +87,11 @@ public static class DataSavesBuilder
         EditorApplication.Exit(0);
     }
 
-    // =====================================================================
-    // asset-тер
-    // =====================================================================
     static void Folder(string parent, string name)
     {
         if (!AssetDatabase.IsValidFolder(parent + "/" + name)) AssetDatabase.CreateFolder(parent, name);
     }
 
-    // жоқ болса жасайды (init — бастапқы мәндер), бар болса тиіспейді
     static T Asset<T>(string path, System.Action<T> init = null) where T : ScriptableObject
     {
         T a = AssetDatabase.LoadAssetAtPath<T>(path);
@@ -137,7 +119,7 @@ public static class DataSavesBuilder
     static void SetOnPrefab(string path, System.Type type, string field, Object value)
     {
         GameObject root = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-        if (root == null) { Debug.LogWarning("[Sky Bot] prefab not found: " + path); return; }
+        if (root == null) { Debug.LogWarning("prefab not found: " + path); return; }
         foreach (Component c in root.GetComponentsInChildren(type, true))
             SetRef(c, field, value);
         EditorUtility.SetDirty(root);
@@ -147,29 +129,24 @@ public static class DataSavesBuilder
     {
         var so = new SerializedObject(target);
         SerializedProperty p = so.FindProperty(field);
-        if (p == null) { Debug.LogWarning($"[Sky Bot] {target.GetType().Name} has no field '{field}'"); return; }
+        if (p == null) { Debug.LogWarning($"{target.GetType().Name} has no field '{field}'"); return; }
         p.objectReferenceValue = value;
         so.ApplyModifiedPropertiesWithoutUndo();
     }
 
-    // =====================================================================
-    // деңгей сахнасы
-    // =====================================================================
     static void MigrateLevelScene(string levelFile, HazardWave oldSpawnerSettings)
     {
         string levelPath = $"{DataDir}/Levels/{levelFile}.asset";
         string sceneName = AssetDatabase.LoadAssetAtPath<LevelData>(levelPath).sceneName;
         Scene scene = EditorSceneManager.OpenScene($"Assets/Scenes/{sceneName}.unity");
 
-        // OpenScene жадтағы asset-терді түсіріп тастауы мүмкін — жолымен қайта аламыз
         LevelData level = AssetDatabase.LoadAssetAtPath<LevelData>(levelPath);
         player = AssetDatabase.LoadAssetAtPath<PlayerStats>(DataDir + "/PlayerStats.asset");
         items = AssetDatabase.LoadAssetAtPath<ItemValues>(DataDir + "/ItemValues.asset");
         patroller = AssetDatabase.LoadAssetAtPath<PatrollerStats>(DataDir + "/Enemies/PatrollerStats.asset");
         boss = AssetDatabase.LoadAssetAtPath<BossStats>(DataDir + "/BossStats.asset");
 
-        // ойыншы
-        foreach (Movement m in Object.FindObjectsByType<Movement>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Movement m in Object.FindObjectsByType<Movement>(FindObjectsInactive.Include))
         {
             SetRef(m, "stats", player);
             SetRef(m, "items", items);
@@ -178,36 +155,34 @@ public static class DataSavesBuilder
             Shooter s = m.GetComponent<Shooter>();
             if (s != null) SetRef(s, "stats", player);
         }
-        foreach (Patrol p in Object.FindObjectsByType<Patrol>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Patrol p in Object.FindObjectsByType<Patrol>(FindObjectsInactive.Include))
             SetRef(p, "stats", patroller);
-        foreach (Hazard h in Object.FindObjectsByType<Hazard>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Hazard h in Object.FindObjectsByType<Hazard>(FindObjectsInactive.Include))
             SetRef(h, "items", items);
-        foreach (Boss b in Object.FindObjectsByType<Boss>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (Boss b in Object.FindObjectsByType<Boss>(FindObjectsInactive.Include))
             SetRef(b, "stats", boss);
 
         MoveEnemiesToData(level);
         MoveSpawnersToData(level, oldSpawnerSettings);
 
-        // LevelRunner — барлық деңгейде бірдей
-        LevelRunner runner = Object.FindFirstObjectByType<LevelRunner>(FindObjectsInactive.Include);
+        LevelRunner runner = Object.FindAnyObjectByType<LevelRunner>(FindObjectsInactive.Include);
         if (runner == null) runner = new GameObject("LevelRunner").AddComponent<LevelRunner>();
         SetRef(runner, "items", items);
 
         EditorUtility.SetDirty(level);
-        AssetDatabase.SaveAssets();                 // алдымен деректер, сосын сахна
+        AssetDatabase.SaveAssets();
         EditorSceneManager.MarkSceneDirty(scene);
         EditorSceneManager.SaveScene(scene);
     }
 
-    // сахнада қолмен қойылған жаулар → LevelData.enemies, сахнадан өшіріледі
     static void MoveEnemiesToData(LevelData level)
     {
-        EnemyBase[] placed = Object.FindObjectsByType<EnemyBase>(FindObjectsInactive.Exclude, FindObjectsSortMode.None);
+        EnemyBase[] placed = Object.FindObjectsByType<EnemyBase>(FindObjectsInactive.Exclude);
         if (placed.Length == 0) return;
 
         if (level.enemies.Count > 0)
         {
-            Debug.LogWarning($"[Sky Bot] {level.name} already has enemies in data — scene enemies left as they are");
+            Debug.LogWarning($"{level.name} already has enemies in data — scene enemies left as they are");
             return;
         }
 
@@ -215,7 +190,7 @@ public static class DataSavesBuilder
         foreach (EnemyBase e in placed)
         {
             EnemyBase prefab = PrefabUtility.GetCorrespondingObjectFromSource(e);
-            if (prefab == null) { Debug.LogWarning($"[Sky Bot] {e.name} is not a prefab instance — skipped"); continue; }
+            if (prefab == null) { Debug.LogWarning($"{e.name} is not a prefab instance — skipped"); continue; }
 
             var spawn = new EnemySpawn
             {
@@ -246,17 +221,16 @@ public static class DataSavesBuilder
             if (go != null && go.transform.parent != null) parents.Add(go.transform.parent);
         foreach (GameObject go in toDelete)
             if (go != null) Object.DestroyImmediate(go);
-        // бос қалған «Enemies» / «Waypoints» топтары
+
         foreach (Transform p in parents)
             if (p != null && p.childCount == 0 && p.GetComponents<Component>().Length == 1) Object.DestroyImmediate(p.gameObject);
 
-        Debug.Log($"[Sky Bot] {level.name}: {level.enemies.Count} enemies moved from the scene into data");
+        Debug.Log($"{level.name}: {level.enemies.Count} enemies moved from the scene into data");
     }
 
-    // ескі Spawner (сандары кодта/сахнада еді) → LevelData.hazardWaves
     static void MoveSpawnersToData(LevelData level, HazardWave settings)
     {
-        Spawner[] spawners = Object.FindObjectsByType<Spawner>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+        Spawner[] spawners = Object.FindObjectsByType<Spawner>(FindObjectsInactive.Include);
         if (spawners.Length == 0) return;
 
         if (level.hazardWaves.Count == 0 && settings != null)
@@ -279,29 +253,23 @@ public static class DataSavesBuilder
                     interval = settings.interval,
                 });
             }
-            Debug.Log($"[Sky Bot] {level.name}: {spawners.Length} hazard spawner(s) moved into data");
+            Debug.Log($"{level.name}: {spawners.Length} hazard spawner(s) moved into data");
         }
-        foreach (Spawner s in spawners) Object.DestroyImmediate(s);   // GameObject қалады, тек компонент
+        foreach (Spawner s in spawners) Object.DestroyImmediate(s);
     }
-
-    // =====================================================================
-    // Main menu: Level Select + Reset progress + сақтау статусы
-    // =====================================================================
 
     static void BuildMenu()
     {
         Scene scene = EditorSceneManager.OpenScene(MenuScene);
-        MenuButtons menu = Object.FindFirstObjectByType<MenuButtons>(FindObjectsInactive.Include);
-        ProfileSettings profile = Object.FindFirstObjectByType<ProfileSettings>(FindObjectsInactive.Include);
+        MenuButtons menu = Object.FindAnyObjectByType<MenuButtons>(FindObjectsInactive.Include);
+        ProfileSettings profile = Object.FindAnyObjectByType<ProfileSettings>(FindObjectsInactive.Include);
         Canvas canvas = menu.mainMenuPanel.GetComponentInParent<Canvas>(true);
         RectTransform root = canvas.transform as RectTransform;
 
-        // сақтау статусы — басты мәзірдің астында
         RectTransform mainSafe = Child(menu.mainMenuPanel.transform, "SafeArea") ?? (RectTransform)menu.mainMenuPanel.transform;
         TextMeshProUGUI status = MakeText(mainSafe, "SaveStatus", "Save status", 34, FontStyles.Normal, Color.white);
         Place(status.rectTransform, Anchor.BottomCenter, new Vector2(0, 30), new Vector2(1600, 60));
 
-        // Level Select терезесі
         RectTransform panel = Child(root, "LevelSelectPanel") ?? NewRect("LevelSelectPanel", root);
         Stretch(panel);
         Image bg = Ensure<Image>(panel); bg.sprite = null; bg.color = NavySolid;
@@ -336,11 +304,10 @@ public static class DataSavesBuilder
         Button back = MakeButton(safe, "Btn_Back", "BACK", Amber, Ink, 48, Vector2.zero, Vector2.zero);
         Place(back.transform as RectTransform, Anchor.BottomCenter, new Vector2(280, 50), new Vector2(480, 130));
 
-        // растау терезесі (жүйелік диалог емес — ойынның өз панелі)
         RectTransform confirm = Child(panel, "ConfirmResetPanel") ?? NewRect("ConfirmResetPanel", panel);
         Stretch(confirm);
         confirm.SetAsLastSibling();
-        Image dim = Ensure<Image>(confirm); dim.sprite = null; dim.color = Dim; dim.raycastTarget = true;   // артындағы батырмаларды бөгейді
+        Image dim = Ensure<Image>(confirm); dim.sprite = null; dim.color = Dim; dim.raycastTarget = true;
         RectTransform box = Child(confirm, "Box") ?? NewRect("Box", confirm);
         Place(box, Anchor.Center, Vector2.zero, new Vector2(1100, 560));
         Image boxImg = Ensure<Image>(box); boxImg.sprite = AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
@@ -354,7 +321,6 @@ public static class DataSavesBuilder
         Button no = MakeButton(box, "Btn_No", "CANCEL", Steel, Color.white, 44, new Vector2(250, -170), new Vector2(440, 130));
         confirm.gameObject.SetActive(false);
 
-        // сілтемелер мен батырмалар
         var so = new SerializedObject(select);
         so.FindProperty("mainMenuPanel").objectReferenceValue = menu.mainMenuPanel;
         so.FindProperty("cardRow").objectReferenceValue = row;

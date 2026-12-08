@@ -1,21 +1,11 @@
-using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 
-// БАРЛЫҚ деңгейде бірдей код. Деңгейдің не екенін LevelData asset айтады:
-//   * таймер (timeLimit), мақсат (goal), атауы
-//   * жаулар: қай prefab, қай нүктеде, патруль жолы → Awake-те пайда болады
-//   * құлайтын заттар толқындары → Spawner жасалады
-// Деңгей біткенде ұпайды санап, SaveSystem-ге береді (келесі деңгей ашылады, рекорд сақталады).
-//
-// Кім шақырады:  Movement → OnCoinCollected(), CanExit(), Complete()  (монета, шығыс қақпасы)
-//                Boss     → AddScore(), Complete()                    (бастық өлді)
-//                EnemyBase.Died оқиғасы → ұпай + «барлық жау өлді» мақсаты
 public class LevelRunner : MonoBehaviour
 {
-    [SerializeField] ItemValues items;                 // ұпай ережелері
-    [SerializeField] float introTime = 2.5f;           // деңгей атауы экранда тұрады (UI)
-    [SerializeField] float endDelay = 2f;              // «Level complete» хабарынан кейін (UI)
+    [SerializeField] ItemValues items;
+    [SerializeField] float introTime = 2.5f;
+    [SerializeField] float endDelay = 2f;
     [SerializeField] string winScene = "Win";
 
     public static LevelRunner Current { get; private set; }
@@ -33,41 +23,36 @@ public class LevelRunner : MonoBehaviour
         Data = GameSession.ResolveForActiveScene();
         if (Data == null)
         {
-            Debug.LogError("[Sky Bot] No LevelData for scene " + SceneManager.GetActiveScene().name + " — add it to Resources/LevelList");
+            Debug.LogError($"No LevelData for scene {SceneManager.GetActiveScene().name}, add it to Resources/LevelList");
             enabled = false;
             return;
         }
-
-        movement = FindFirstObjectByType<Movement>();
+        movement = FindAnyObjectByType<Movement>();
         timeLeft = Data.timeLimit;
         SpawnEnemies();
-        StartHazardWaves();
+        foreach (HazardWave w in Data.hazardWaves) new GameObject("Hazard Wave").AddComponent<Spawner>().Begin(w);
     }
 
     void Start()
     {
         if (Data == null) return;
-
-        // деректен шыққан жаулар да, сахнада тұрғандары да
-        foreach (EnemyBase e in FindObjectsByType<EnemyBase>(FindObjectsSortMode.None))
+        foreach (EnemyBase e in FindObjectsByType<EnemyBase>())
         {
             enemiesTotal++;
             e.Died += OnEnemyDied;
         }
-
-        // таймер жоқ деңгейде timerText-ті басқалар қолданады (Outpost: EnemyGate жау санағышы)
-        if (movement != null)
-            movement.ShowMessage($"{Data.levelNumber}. {Data.displayName}\n<size=70%>{Data.goalText}</size>", introTime);
-        Debug.Log($"[Sky Bot] Level {Data.levelNumber} '{Data.displayName}' from {Data.name}: " +
-                  $"{Data.enemies.Count} enemies, {Data.hazardWaves.Count} hazard waves, time {Data.timeLimit}s");
+        if (movement == null) return;
+        string intro = $"{Data.levelNumber}. {Loc.T(Data.displayName)}\n<size=70%>{Loc.T(Data.goalText)}</size>";
+        Health hp = movement.GetComponent<Health>();
+        if (hp != null && hp.BonusHearts > 0)
+            intro += "\n<size=60%><color=#FFB021>" + Loc.F("Bonus heart! You start with {0} hearts.", hp.MaxHp) + "</color></size>";
+        movement.ShowMessage(intro, introTime);
     }
 
     void OnDestroy()
     {
         if (Current == this) Current = null;
     }
-
-    // ---------- деңгейді деректен құру ----------
 
     void SpawnEnemies()
     {
@@ -78,47 +63,32 @@ public class LevelRunner : MonoBehaviour
         {
             if (s.prefab == null) continue;
             EnemyBase e = Instantiate(s.prefab, s.position, Quaternion.Euler(0f, s.yaw, 0f), root);
+            if (s.patrolPoints == null || s.patrolPoints.Length == 0) continue;
 
-            if (s.patrolPoints != null && s.patrolPoints.Length > 0)
+            Transform[] points = new Transform[s.patrolPoints.Length];
+            for (int i = 0; i < points.Length; i++)
             {
-                var points = new Transform[s.patrolPoints.Length];
-                for (int i = 0; i < points.Length; i++)
-                {
-                    points[i] = new GameObject($"{e.name} point {i}").transform;
-                    points[i].SetParent(root, false);
-                    points[i].position = s.patrolPoints[i];
-                }
-                e.SetPatrolPoints(points);
+                points[i] = new GameObject($"{e.name} point {i}").transform;
+                points[i].SetParent(root, false);
+                points[i].position = s.patrolPoints[i];
             }
+            e.SetPatrolPoints(points);
         }
     }
-
-    void StartHazardWaves()
-    {
-        foreach (HazardWave w in Data.hazardWaves)
-            new GameObject("Hazard Wave").AddComponent<Spawner>().Begin(w);
-    }
-
-    // ---------- таймер ----------
 
     void Update()
     {
         if (finished || Data.timeLimit <= 0f) return;
 
-        timeLeft -= Time.deltaTime;
-        if (timeLeft <= 0f)
-        {
-            timeLeft = 0f;
-            finished = true;
-            if (movement != null) movement.EndGame("Time's up!");
-            if (AudioManager.Instance != null) AudioManager.Instance.PlayLose();
-            Invoke(nameof(Restart), endDelay);      // уақыт бітті — деңгей қайта басталады
-        }
-        if (movement != null && movement.timerText != null)
-            movement.timerText.text = "Time: " + Mathf.CeilToInt(timeLeft);
-    }
+        timeLeft = Mathf.Max(timeLeft - Time.deltaTime, 0f);
+        if (movement != null && movement.timerText != null) movement.timerText.text = Loc.F("Time: {0}", Mathf.CeilToInt(timeLeft));
+        if (timeLeft > 0f) return;
 
-    // ---------- ұпай мен мақсат ----------
+        finished = true;
+        if (movement != null) movement.EndGame(Loc.T("Time's up!"));
+        if (AudioManager.Instance != null) AudioManager.Instance.PlayLose();
+        Invoke(nameof(Restart), endDelay);
+    }
 
     public void OnCoinCollected() => Score += items.coinScore;
 
@@ -130,22 +100,12 @@ public class LevelRunner : MonoBehaviour
         Score += e.ScoreValue;
     }
 
-    // шығыс қақпасына жеткенде: мақсат орындалды ма?
     public bool CanExit(bool allCoinsCollected, out string reason)
     {
         reason = "";
-        switch (Data.goal)
-        {
-            case LevelGoal.CollectCoins:
-                if (!allCoinsCollected) reason = "Collect all coins first!";
-                break;
-            case LevelGoal.DefeatAllEnemies:
-                if (enemiesKilled < enemiesTotal) reason = "Defeat all enemies first!";
-                break;
-            case LevelGoal.DefeatBoss:
-                reason = "Defeat the boss!";
-                break;
-        }
+        if (Data.goal == LevelGoal.CollectCoins && !allCoinsCollected) reason = Loc.T("Collect all coins first!");
+        if (Data.goal == LevelGoal.DefeatAllEnemies && enemiesKilled < enemiesTotal) reason = Loc.T("Defeat all enemies first!");
+        if (Data.goal == LevelGoal.DefeatBoss) reason = Loc.T("Defeat the boss!");
         return reason == "";
     }
 
@@ -158,14 +118,14 @@ public class LevelRunner : MonoBehaviour
         if (Data.timeLimit > 0f) Score += Mathf.CeilToInt(timeLeft) * items.timeBonusPerSecond;
 
         int oldBest = SaveSystem.BestScore(Data.levelNumber);
-        bool newBest = SaveSystem.CompleteLevel(Data.levelNumber, Score);   // келесі деңгей ашылады + файлға жазылады
+        bool newBest = SaveSystem.CompleteLevel(Data.levelNumber, Score);
 
         if (movement != null)
         {
-            string best = newBest ? "NEW BEST!" : "Best: " + oldBest;
-            movement.EndGame($"Level complete!\n<size=70%>Score: {Score}   {best}</size>");
+            string best = newBest ? Loc.T("NEW BEST!") : Loc.F("Best: {0}", oldBest);
+            movement.EndGame(Loc.F("Level complete!\n<size=70%>Score: {0}   {1}</size>", Score, best));
             movement.PlayWinSound();
-            Juice.Play(FxKind.Win, movement.transform.position + Vector3.up * 0.5f);   // week 13: конфетти
+            Juice.Play(FxKind.Win, movement.transform.position + Vector3.up * 0.5f);
         }
         Invoke(nameof(LoadNext), endDelay);
     }
@@ -173,12 +133,12 @@ public class LevelRunner : MonoBehaviour
     void LoadNext()
     {
         LevelData next = LevelList.Instance != null ? LevelList.Instance.Next(Data) : null;
-        if (next != null) GameSession.Play(next);
-        else SceneManager.LoadScene(winScene);
+        AdsManager.BetweenLevels(() =>
+        {
+            if (next != null) GameSession.Play(next);
+            else SceneManager.LoadScene(winScene);
+        });
     }
 
-    void Restart()
-    {
-        SceneManager.LoadScene(SceneManager.GetActiveScene().name);
-    }
+    void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);
 }

@@ -1,0 +1,86 @@
+# key(en)	en	ru	kk  -  \n = new line. Key = the English text used in scenes and code.
+PLAY	PLAY	ИГРАТЬ	ОЙНАУ
+SETTINGS	SETTINGS	НАСТРОЙКИ	БАПТАУЛАР
+HOW TO PLAY	HOW TO PLAY	КАК ИГРАТЬ	ҚАЛАЙ ОЙНАУ
+QUIT	QUIT	ВЫХОД	ШЫҒУ
+BACK	BACK	НАЗАД	АРТҚА
+MENU	MENU	МЕНЮ	МӘЗІР
+RESUME	RESUME	ПРОДОЛЖИТЬ	ЖАЛҒАСТЫРУ
+RESTART	RESTART	ЗАНОВО	ҚАЙТА БАСТАУ
+PAUSED	PAUSED	ПАУЗА	ҮЗІЛІС
+JUMP	JUMP	ПРЫЖОК	СЕКІР
+FIRE	FIRE	ОГОНЬ	АТУ
+BOSS	BOSS	БОСС	БОСС
+YOU WIN!	YOU WIN!	ПОБЕДА!	ЖЕҢІС!
+PLAY AGAIN	PLAY AGAIN	ИГРАТЬ СНОВА	ҚАЙТА ОЙНАУ
+SELECT LEVEL	SELECT LEVEL	ВЫБОР УРОВНЯ	ДЕҢГЕЙДІ ТАҢДА
+RESET PROGRESS	RESET PROGRESS	СБРОС ПРОГРЕССА	ПРОГРЕСТІ ӨШІРУ
+YES, RESET	YES, RESET	ДА, СБРОСИТЬ	ИӘ, ӨШІРУ
+CANCEL	CANCEL	ОТМЕНА	БАС ТАРТУ
+CLOUD STRIKE	CLOUD STRIKE	CLOUD STRIKE	CLOUD STRIKE
+Run. Jump. Shoot. Beat the boss.	Run. Jump. Shoot. Beat the boss.	Беги. Прыгай. Стреляй. Победи босса.	Жүгір. Секір. Ат. Боссты жең.
+Music volume	Music volume	Громкость музыки	Музыка дыбысы
+Effects volume	Effects volume	Громкость эффектов	Эффект дыбысы
+Hero color	Hero color	Цвет героя	Кейіпкер түсі
+Music	Music	Музыка	Музыка
+Fullscreen	Fullscreen	Полный экран	Толық экран
+Language	Language	Язык	Тіл
+Your name...	Your name...	Твоё имя...	Атың...
+Sky	Sky	Небесный	Көгілдір
+Green	Green	Зелёный	Жасыл
+Gold	Gold	Золотой	Алтын
+Player	Player	Игрок	Ойыншы
+Privacy policy	Privacy policy	Политика конфиденциальности	Құпиялық саясаты
+WATCH AD: +1 HEART	WATCH AD: +1 HEART	РЕКЛАМА: +1 СЕРДЦЕ	ЖАРНАМА: +1 ЖҮРЕК
+BONUS HEART READY	BONUS HEART READY	БОНУСНОЕ СЕРДЦЕ ГОТОВО	БОНУС ЖҮРЕК ДАЙЫН
+Ad is loading...	Ad is loading...	Реклама загружается...	Жарнама жүктелуде...
+Bonus heart! You start with {0} hearts.	Bonus heart! You start with {0} hearts.	Бонусное сердце! У тебя {0} сердца.	Бонус жүрек! Сенде {0} жүрек бар.
+Reset all progress?\n<size=70%>Unlocked levels and best scores will be deleted.\nYour settings stay.</size>	Reset all progress?\n<size=70%>Unlocked levels and best scores will be deleted.\nYour settings stay.</size>	Сбросить весь прогресс?\n<size=70%>Открытые уровни и рекорды будут удалены.\nНастройки останутся.</size>	Барлық прогресті өшіру керек пе?\n<size=70%>Ашылған деңгейлер мен рекордтар жойылады.\nБаптаулар сақталады.</size>
+Progress loaded: {0} level(s) unlocked, total best {1}	Progress loaded: {0} level(s) unlocked, total best {1}	Прогресс загружен: открыто уровней — {0}, общий рекорд {1}	Прогресс жүктелді: {0} деңгей ашық, жалпы рекорд {1}
+New game - no save file yet	New game - no save file yet	Новая игра — сохранения пока нет	Жаңа ойын — сақталған файл әлі жоқ
+Save file was damaged - started with default values	Save file was damaged - started with default values	Файл сохранения повреждён — начато с настроек по умолчанию	Сақтау файлы бүлінген — бастапқы мәндермен басталды
+OFF	OFF	ВЫКЛ	ӨШІК
+MUTE	MUTE	ТИХО	ҮНСІЗ
+{0} dB	{0} dB	{0} дБ	{0} дБ
+Total best score: {0}	Total best score: {0}	Общий рекорд: {0}	Жалпы рекорд: {0}
+LOCKED	LOCKED	ЗАКРЫТО	ЖАБЫҚ
+BEST {0}	BEST {0}	РЕКОРД {0}	РЕКОРД {0}
+NEW	NEW	НОВЫЙ	ЖАҢА
+Gate open!	Gate open!	Ворота открыты!	Қақпа ашық!
+Enemies: {0} / {1}	Enemies: {0} / {1}	Враги: {0} / {1}	Жаулар: {0} / {1}
+You lose!	You lose!	Ты проиграл!	Жеңілдің!
+Time: {0}	Time: {0}	Время: {0}	Уақыт: {0}
+Time's up!	Time's up!	Время вышло!	Уақыт бітті!
+Coins: {0} / {1}	Coins: {0} / {1}	Монеты: {0} / {1}	Тиындар: {0} / {1}
+Collect all coins first!	Collect all coins first!	Сначала собери все монеты!	Алдымен барлық тиынды жина!
+Defeat all enemies first!	Defeat all enemies first!	Сначала победи всех врагов!	Алдымен барлық жауды жең!
+Defeat the boss!	Defeat the boss!	Победи босса!	Боссты жең!
+NEW BEST!	NEW BEST!	НОВЫЙ РЕКОРД!	ЖАҢА РЕКОРД!
+Best: {0}	Best: {0}	Рекорд: {0}	Рекорд: {0}
+Level complete!\n<size=70%>Score: {0}   {1}</size>	Level complete!\n<size=70%>Score: {0}   {1}</size>	Уровень пройден!\n<size=70%>Очки: {0}   {1}</size>	Деңгей өтілді!\n<size=70%>Ұпай: {0}   {1}</size>
+Level	Level	Уровень	Деңгей
+Outpost	Outpost	Застава	Бекет
+Sky Islands	Sky Islands	Небесные острова	Аспан аралдары
+Spike Bridge	Spike Bridge	Мост с шипами	Тікенді көпір
+Boss Arena	Boss Arena	Арена босса	Босс аренасы
+Defeat every enemy - the gate opens	Defeat every enemy - the gate opens	Победи всех врагов — ворота откроются	Барлық жауды жең — қақпа ашылады
+Collect every coin and reach the gate	Collect every coin and reach the gate	Собери все монеты и дойди до ворот	Барлық тиынды жинап, қақпаға жет
+Collect every coin - watch the spikes	Collect every coin - watch the spikes	Собери все монеты — берегись шипов	Барлық тиынды жина — тікенектерден сақ бол
+Defeat the boss	Defeat the boss	Победи босса	Боссты жең
+<b>Goal</b>: finish 4 levels. Defeat the enemies, collect the coins and beat the boss in level 4.\n\n<b>Joystick</b> (bottom-left): run.\n<b>JUMP</b> (bottom-right): jump over pits and rocks.\n<b>FIRE</b>: shoot where the hero is looking.\n<b>II</b> (top-right): pause the game.\n\nYou have 3 hearts. Rocks, spikes and enemies take one. Pick up a heart to heal. Watch an ad in the menu to get a bonus heart for the next level.	<b>Goal</b>: finish 4 levels. Defeat the enemies, collect the coins and beat the boss in level 4.\n\n<b>Joystick</b> (bottom-left): run.\n<b>JUMP</b> (bottom-right): jump over pits and rocks.\n<b>FIRE</b>: shoot where the hero is looking.\n<b>II</b> (top-right): pause the game.\n\nYou have 3 hearts. Rocks, spikes and enemies take one. Pick up a heart to heal. Watch an ad in the menu to get a bonus heart for the next level.	<b>Цель</b>: пройди 4 уровня. Побеждай врагов, собирай монеты и победи босса на 4-м уровне.\n\n<b>Джойстик</b> (слева внизу): бег.\n<b>ПРЫЖОК</b> (справа внизу): прыжок через ямы и камни.\n<b>ОГОНЬ</b>: выстрел туда, куда смотрит герой.\n<b>II</b> (справа вверху): пауза.\n\nУ тебя 3 сердца. Камни, шипы и враги отнимают одно. Подбери сердце, чтобы вылечиться. Посмотри рекламу в меню — получишь бонусное сердце на следующий уровень.	<b>Мақсат</b>: 4 деңгейден өт. Жауларды жең, тиындарды жина және 4-деңгейде боссты жең.\n\n<b>Джойстик</b> (сол жақ төменде): жүгіру.\n<b>СЕКІР</b> (оң жақ төменде): шұңқыр мен тастан секіру.\n<b>АТУ</b>: кейіпкер қараған жаққа ату.\n<b>II</b> (оң жақ жоғарыда): үзіліс.\n\nСенде 3 жүрек бар. Тас, тікенек және жаулар біреуін алады. Емделу үшін жүрек жина. Мәзірде жарнама көрсең, келесі деңгейге бонус жүрек аласың.
+POOL ON	POOL ON	ПУЛ ВКЛ	ПУЛ ҚОС
+POOL OFF	POOL OFF	ПУЛ ВЫКЛ	ПУЛ ӨШІК
+Idle	Idle	Ожидание	Күту
+Chase	Chase	Погоня	Қуу
+WindUp	WindUp	Замах	Сермеу
+Punch	Punch	Удар	Соққы
+Recover	Recover	Передышка	Демалу
+Scan	Scan	Осмотр	Бақылау
+SpinUp	SpinUp	Раскрутка	Айналу
+Burst	Burst	Очередь	Кезек
+Overheat	Overheat	Перегрев	Қызып кетті
+Patrol	Patrol	Патруль	Күзет
+Search	Search	Поиск	Іздеу
+Aim	Aim	Прицел	Көздеу
+Fire	Fire	Огонь	Ату
+Cooldown	Cooldown	Перезарядка	Үзіліс

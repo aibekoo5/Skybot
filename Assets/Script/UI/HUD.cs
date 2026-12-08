@@ -1,32 +1,31 @@
 using UnityEngine;
 using UnityEngine.UI;
 
-// Canvas-қа қойылады. Экрандағы жүректерді басқарады.
 public class HUD : MonoBehaviour
 {
-    [Header("Жүректер (сол жақ жоғарыда)")]
-    public Image[] hearts;          // Heart1, Heart2, Heart3
-    public Sprite fullHeart;        // толық жүрек суреті (міндетті емес)
-    public Sprite emptyHeart;       // бос жүрек суреті (міндетті емес)
+    public Image[] hearts;
+    public Color fullColor = Color.white;
+    public Color emptyColor = new Color(0.15f, 0.15f, 0.2f, 0.55f);
+    public float lowHpPulse = 0.12f;
 
-    // HP қанша болса, сонша жүрек көрсетеді
-    public void SetHearts(int hp)
+    int hp;
+
+    public void SetHearts(int value, int max)
     {
+        hp = value;
         for (int i = 0; i < hearts.Length; i++)
         {
             if (hearts[i] == null) continue;
-
-            bool full = i < hp;
-
-            if (emptyHeart != null)
-            {
-                hearts[i].enabled = true;
-                hearts[i].sprite = full ? fullHeart : emptyHeart;
-            }
-            else
-            {
-                hearts[i].enabled = full;
-            }
+            hearts[i].enabled = i < max;
+            hearts[i].color = i < hp ? fullColor : emptyColor;
+            hearts[i].rectTransform.localScale = Vector3.one;
         }
+    }
+
+    void Update()
+    {
+        if (hp != 1 || hearts.Length == 0 || hearts[0] == null) return;
+        float s = 1f + lowHpPulse * Mathf.Abs(Mathf.Sin(Time.unscaledTime * 5f));
+        hearts[0].rectTransform.localScale = new Vector3(s, s, 1f);
     }
 }

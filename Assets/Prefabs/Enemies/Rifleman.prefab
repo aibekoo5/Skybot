@@ -199,6 +199,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   playerChestHeight: 1.2
+  waypoints: []
   anim: {fileID: 2240436106652874109}
   bodyRenderers:
   - {fileID: 5748432233975386459}
@@ -213,7 +214,6 @@ MonoBehaviour:
   stateLabel: {fileID: 4994549754794910677}
   showStateLabel: 1
   stats: {fileID: 11400000, guid: 5ada76fa03576ed42a9360e0c9ae7565, type: 2}
-  waypoints: []
   muzzle: {fileID: 2009233945071058282}
   laser: {fileID: 4280980172829266661}
   projectilePrefab: {fileID: 1714748912431713233, guid: b14acd4e6eb46794dbcbf90a2c163172, type: 3}
@@ -311,7 +311,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: -4691200384310692232, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -357,8 +357,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: State
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
+  m_sharedMaterial: {fileID: -4691200384310692232, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

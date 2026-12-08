@@ -7,12 +7,6 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
-// Tools → Cloud Strike → Smoke Test Juice Pass
-// Batch: -executeMethod JuicePassSmokeTest.Run (-nographics-сыз: скриншоттар керек)
-//   Edit Mode: Shader Graph қатесіз, жаулардың материалы CS_HitFlash, әр сахнада Volume + камерада post-processing
-//   Play Mode (Level1_Outpost): 8 эффект ойнайды, жау жарқылы, hit stop → timeScale әрқашан 1-ге қайтады
-//                               (пауза кезінде де, сахна ауысса да), FX OFF — ешнәрсе ойнамайды
-// Нәтиже: Logs/SmokeTest/juice_report.txt + before/after PNG.
 public static class JuicePassSmokeTest
 {
     const string Level = "Assets/Scenes/Level1_Outpost.unity";
@@ -61,8 +55,6 @@ public static class JuicePassSmokeTest
         if (!ok) errors.Add("CHECK FAILED: " + what);
     }
 
-    // ---------------- Edit Mode ----------------
-
     static void EditModeChecks()
     {
         Shader sg = AssetDatabase.LoadAssetAtPath<Shader>("Assets/Shaders/CS_HitFlash.shadergraph");
@@ -108,11 +100,9 @@ public static class JuicePassSmokeTest
         }
     }
 
-    // ---------------- Play Mode ----------------
-
     static ParticleSystem[] Pool(FxKind k)
     {
-        Transform root = Juice.Instance.transform.Find("FX Pool");
+        Transform root = Juice.Instance.transform;
         var list = new List<ParticleSystem>();
         string prefix = Juice.Instance.Settings.Get(k).prefab.name + " #";
         foreach (Transform t in root) if (t.name.StartsWith(prefix)) list.Add(t.GetComponent<ParticleSystem>());
@@ -150,7 +140,7 @@ public static class JuicePassSmokeTest
     static void Tick()
     {
         if (!EditorApplication.isPlaying) return;
-        if (nextTime == double.MaxValue) { Wait(3.0); return; }          // сахна жүктеліп, Start-тар өтсін
+        if (nextTime == double.MaxValue) { Wait(3.0); return; }
         if (EditorApplication.timeSinceStartup < nextTime) return;
 
         switch (step)
@@ -175,8 +165,7 @@ public static class JuicePassSmokeTest
                 foreach (EnemyBase e in Object.FindObjectsByType<EnemyBase>())
                     if (!e.IsDead) { target = e; break; }
                 target.TakeHit(1);
-                // жарқыл 0.1 с қана, ал batchmode-та кадрлар ~100 мс — сондықтан EnemyBase.LateUpdate-ті
-                // осы кадрда өзіміз шақырып, MaterialPropertyBlock-қа не жазылғанын бірден оқимыз
+
                 typeof(EnemyBase).GetMethod("LateUpdate", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
                                  .Invoke(target, null);
                 seenFlash = FlashOf(target);
@@ -198,7 +187,7 @@ public static class JuicePassSmokeTest
             {
                 Check(Time.timeScale == 1f, $"hit stop ended: timeScale back to {Time.timeScale}");
                 Check(target == null || FlashOf(target) == 0f, "flash faded out");
-                // hit stop + пауза: hit stop біткенде пауза бұзылмауы керек
+
                 Juice.HitStop(0.05f);
                 Object.FindAnyObjectByType<PauseMenu>().Pause();
                 Wait(0.3);
@@ -209,7 +198,7 @@ public static class JuicePassSmokeTest
                 Check(Time.timeScale == 0f && PauseMenu.IsPaused, "hit stop ended during pause: game stays paused (timeScale 0)");
                 Object.FindAnyObjectByType<PauseMenu>().Resume();
                 Check(Time.timeScale == 1f, "resume: timeScale 1");
-                // ұзақ hit stop кезінде сахна ауысты — жаңа сахна қатып қалмауы керек
+
                 Juice.HitStop(10f);
                 SceneManager.LoadScene(SceneManager.GetActiveScene().name);
                 Wait(3.0);
@@ -229,7 +218,7 @@ public static class JuicePassSmokeTest
             {
                 Check(Alive(FxKind.Death) > 0, "enemy death: smoke + debris particles");
                 Check(Juice.ShakeOffset.sqrMagnitude > 0f, $"enemy death: camera shake offset {Juice.ShakeOffset.ToString("F3")}");
-                // 3 секундта жау ойыншыны атып үлгерген болуы мүмкін — қорғаныс уақытын өшіреміз
+
                 Health h = Object.FindAnyObjectByType<Health>();
                 typeof(Health).GetField("invincible", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic).SetValue(h, false);
                 h.TakeDamage(1);

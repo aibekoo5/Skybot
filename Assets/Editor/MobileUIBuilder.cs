@@ -8,26 +8,17 @@ using UnityEngine.InputSystem.OnScreen;
 using UnityEngine.SceneManagement;
 using UnityEngine.UI;
 
-// Tools → Cloud Strike → Rebuild Mobile UI
-// Makes the Main Menu, HUD, Pause and Win screens fit every phone:
-//   * Canvas Scaler: Scale With Screen Size, 1920 x 1080, Match = 1 (landscape game)
-//   * every element anchored to its corner / edge / center, panels stretched
-//   * buttons and text inside a SafeArea panel, background art full screen
-//   * touch targets >= 120 x 120 px, text >= 36 px on a dark plate
-// The tool is safe to run again: it only moves and resizes the existing objects
-// and creates the SafeArea / Pause objects when they are missing.
 public static class MobileUIBuilder
 {
-    // ---------- style: one look for the whole game ----------
-    internal static readonly Color Navy      = new Color(0.07f, 0.10f, 0.20f, 0.82f);   // plates
-    internal static readonly Color NavySolid = new Color(0.06f, 0.09f, 0.18f, 0.96f);   // settings / help
-    internal static readonly Color Amber     = new Color(1.00f, 0.69f, 0.13f, 1f);      // main action
-    internal static readonly Color Coral     = new Color(0.95f, 0.36f, 0.27f, 1f);      // fire / quit
-    internal static readonly Color Steel     = new Color(0.20f, 0.29f, 0.47f, 1f);      // secondary
-    internal static readonly Color Ink       = new Color(0.08f, 0.09f, 0.14f, 1f);      // text on amber
-    internal static readonly Color Dim       = new Color(0f, 0f, 0f, 0.72f);            // pause overlay
+    internal static readonly Color Navy      = new Color(0.07f, 0.10f, 0.20f, 0.82f);
+    internal static readonly Color NavySolid = new Color(0.06f, 0.09f, 0.18f, 0.96f);
+    internal static readonly Color Amber     = new Color(1.00f, 0.69f, 0.13f, 1f);
+    internal static readonly Color Coral     = new Color(0.95f, 0.36f, 0.27f, 1f);
+    internal static readonly Color Steel     = new Color(0.20f, 0.29f, 0.47f, 1f);
+    internal static readonly Color Ink       = new Color(0.08f, 0.09f, 0.14f, 1f);
+    internal static readonly Color Dim       = new Color(0f, 0f, 0f, 0.72f);
 
-    internal static Sprite Rounded => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
+    internal static Sprite Rounded => AssetDatabase.LoadAssetAtPath<Sprite>(DesignPass.RoundPath) ?? AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/UISprite.psd");
     internal static Sprite Circle  => AssetDatabase.GetBuiltinExtraResource<Sprite>("UI/Skin/Knob.psd");
 
     const string MenuScene = "Assets/Scenes/Main menu.unity";
@@ -50,24 +41,18 @@ public static class MobileUIBuilder
         BuildWin(EditorSceneManager.OpenScene(WinScene));
 
         EditorSceneManager.OpenScene(MenuScene);
-        Debug.Log("[Sky Bot] Mobile UI rebuilt: Main menu, 3 levels (HUD + Pause), Win.");
+        Debug.Log("Mobile UI rebuilt: Main menu, 3 levels (HUD + Pause), Win.");
     }
 
-    // =====================================================================
-    // MAIN MENU: title, Play, Settings, How to play, Quit
-    // =====================================================================
     internal static void BuildMenu(Scene scene)
     {
         Canvas canvas = FindCanvas(scene);
         SetupScaler(canvas);
         RectTransform root = canvas.transform as RectTransform;
 
-        // background art stays full screen, behind everything
         RectTransform menuPanel = Child(root, "MainMenuPanel");
         RectTransform bg = MakeBackground(root, menuPanel.GetComponent<Image>());
 
-        // MainMenuPanel is switched on/off by MenuButtons, so it stays a full-screen
-        // (now transparent) panel; its buttons go into its own SafeArea
         Stretch(menuPanel);
         Image mp = menuPanel.GetComponent<Image>();
         mp.color = new Color(0, 0, 0, 0.25f);
@@ -79,7 +64,6 @@ public static class MobileUIBuilder
         TextMeshProUGUI tag = MakeText(safe, "Tagline", "Run. Jump. Shoot. Beat the boss.", 40, FontStyles.Italic, Amber);
         Place(tag.rectTransform, Anchor.TopCenter, new Vector2(0, -215), new Vector2(1200, 60));
 
-        // name field above Play
         RectTransform field = Grab(menuPanel, safe, "Field_Name");
         Place(field, Anchor.Center, new Vector2(0, 150), new Vector2(640, 110));
         StyleInputField(field.GetComponent<TMP_InputField>());
@@ -88,7 +72,6 @@ public static class MobileUIBuilder
         Place(play.transform as RectTransform, Anchor.Center, new Vector2(0, 0), new Vector2(640, 150));
         StyleButton(play, "PLAY", Amber, Ink, 64);
 
-        // secondary actions in one row under Play
         Button settings = Grab(menuPanel, safe, "Btn_Settings").GetComponent<Button>();
         Place(settings.transform as RectTransform, Anchor.Center, new Vector2(-380, -175), new Vector2(350, 130));
         StyleButton(settings, "SETTINGS", Steel, Color.white, 40);
@@ -119,8 +102,6 @@ public static class MobileUIBuilder
         TextMeshProUGUI title = MakeText(safe, "Title", "SETTINGS", 80, FontStyles.Bold, Color.white);
         Place(title.rectTransform, Anchor.TopCenter, new Vector2(0, -50), new Vector2(900, 110));
 
-        // left column: labels, right column: controls
-        // week 12: SFX slider row exists (SoundPassBuilder adds it) → everything moves up one step
         bool sfxRow = FindDeep(panel, "SliderSfx") != null;
         float y0 = sfxRow ? 270 : 230, step = sfxRow ? 120 : 130;
 
@@ -189,7 +170,7 @@ public static class MobileUIBuilder
             "You have 3 hearts. Falling rocks, spikes and enemies take one. " +
             "Pick up a heart to heal. Watch the timer!";
         body.fontSize = 38;
-        // the text is short, so it simply fills the window (no scrolling needed)
+
         sr.vertical = false;
         if (sr.verticalScrollbar != null) sr.verticalScrollbar.gameObject.SetActive(false);
         sr.verticalScrollbar = null;
@@ -207,9 +188,6 @@ public static class MobileUIBuilder
         StyleButton(close, "BACK", Amber, Ink, 48);
     }
 
-    // =====================================================================
-    // LEVEL: HUD (hearts, score, timer, pause, joystick, JUMP, FIRE) + Pause
-    // =====================================================================
     internal static void BuildLevel(Scene scene)
     {
         Canvas canvas = FindCanvas(scene);
@@ -218,7 +196,6 @@ public static class MobileUIBuilder
         RectTransform safe = SafeAreaIn(root);
         safe.name = "SafeArea";
 
-        // --- top-left: hearts, score, player name ---
         for (int i = 0; i < 3; i++)
         {
             string n = i == 0 ? "hp" : "hp (" + i + ")";
@@ -241,7 +218,6 @@ public static class MobileUIBuilder
         FillParent(Move(playerName, namePlate), 24);
         StyleHudText(playerName.GetComponent<TextMeshProUGUI>(), "Player", 36, TextAlignmentOptions.MidlineLeft);
 
-        // --- top-center: timer (levels 1-2) or boss bar (level 3) ---
         RectTransform oldTimerPlate = Child(safe, "TimerPlate");
         RectTransform timer = Grab(root, safe, "TimerText ", "TimerText ");
         RectTransform timerPlate = Plate(safe, "TimerPlate", Anchor.TopCenter, new Vector2(0, -30), new Vector2(320, 86));
@@ -262,7 +238,6 @@ public static class MobileUIBuilder
             Place(bossHp, Anchor.TopCenter, new Vector2(0, -92), new Vector2(760, 40));
         }
 
-        // --- center: win / message text ---
         RectTransform win = Grab(root, safe, "WinText ", "WinText ");
         Place(win, Anchor.Center, new Vector2(0, 120), new Vector2(1200, 200));
         TextMeshProUGUI winTmp = win.GetComponent<TextMeshProUGUI>();
@@ -270,7 +245,6 @@ public static class MobileUIBuilder
         winTmp.fontStyle = FontStyles.Bold;
         winTmp.color = Amber;
 
-        // --- top-right: pause button (was the old "Menu" button) ---
         RectTransform pauseRt = Child(root, "Btn_Menu", true) ?? Child(safe, "Btn_Pause");
         pauseRt.name = "Btn_Pause";
         Move(pauseRt, safe);
@@ -278,7 +252,6 @@ public static class MobileUIBuilder
         Button pauseBtn = pauseRt.GetComponent<Button>();
         StyleButton(pauseBtn, "II", Navy, Color.white, 64);
 
-        // --- bottom-left: joystick ---
         RectTransform stick = Grab(root, safe, "StickBG", "StickBG");
         Place(stick, Anchor.BottomLeft, new Vector2(70, 60), new Vector2(320, 320));
         Image stickImg = stick.GetComponent<Image>();
@@ -292,18 +265,16 @@ public static class MobileUIBuilder
         OnScreenStick os = knob.GetComponent<OnScreenStick>();
         if (os != null) { os.movementRange = 110; EditorUtility.SetDirty(os); }
 
-        // --- bottom-right: JUMP (big, under the thumb) and FIRE ---
         RoundControl(Grab(root, safe, "Btn_Jump", "Btn_Jump"),
                      new Vector2(-60, 60), 230, Amber, "JUMP", Ink, 48);
         RoundControl(Grab(root, safe, "Btn_Fire", "Btn_Fire"),
                      new Vector2(-320, 90), 190, Coral, "FIRE", Color.white, 44);
 
-        // --- Pause panel (full screen, on top) ---
         PauseMenu pm = Ensure<PauseMenu>(canvas);
         RectTransform pausePanel = Child(root, "PausePanel") ?? NewRect("PausePanel", root);
         Stretch(pausePanel);
         Image dim = Ensure<Image>(pausePanel);
-        dim.sprite = null; dim.color = Dim; dim.raycastTarget = true;   // blocks taps on the HUD
+        dim.sprite = null; dim.color = Dim; dim.raycastTarget = true;
         RectTransform pSafe = SafeAreaIn(pausePanel);
 
         RectTransform card = Child(pSafe, "Card") ?? NewRect("Card", pSafe);
@@ -331,9 +302,6 @@ public static class MobileUIBuilder
         Save(scene);
     }
 
-    // =====================================================================
-    // WIN: title, Play again, Menu
-    // =====================================================================
     internal static void BuildWin(Scene scene)
     {
         Canvas canvas = FindCanvas(scene);
@@ -364,9 +332,6 @@ public static class MobileUIBuilder
         Save(scene);
     }
 
-    // =====================================================================
-    // helpers
-    // =====================================================================
     internal enum Anchor { TopLeft, TopCenter, TopRight, Center, BottomLeft, BottomCenter, BottomRight }
 
     internal static Vector2 AnchorPoint(Anchor a)
@@ -383,7 +348,6 @@ public static class MobileUIBuilder
         }
     }
 
-    // anchor + pivot on the same point (like Shift + Alt in the anchor menu)
     internal static void Place(RectTransform rt, Anchor a, Vector2 pos, Vector2 size)
     {
         Vector2 p = AnchorPoint(a);
@@ -415,7 +379,7 @@ public static class MobileUIBuilder
         cs.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
         cs.referenceResolution = new Vector2(1920, 1080);
         cs.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
-        cs.matchWidthOrHeight = 1f;       // landscape: match the height
+        cs.matchWidthOrHeight = 1f;
         cs.referencePixelsPerUnit = 100;
         EditorUtility.SetDirty(cs);
     }
@@ -441,8 +405,8 @@ public static class MobileUIBuilder
         }
         else
         {
-            img.sprite = null;
-            img.color = new Color(0.10f, 0.16f, 0.32f, 1f);
+            img.sprite = AssetDatabase.LoadAssetAtPath<Sprite>(DesignPass.SkyPath);
+            img.color = img.sprite != null ? Color.white : new Color(0.10f, 0.16f, 0.32f, 1f);
         }
         img.raycastTarget = false;
         return bg;
@@ -467,12 +431,11 @@ public static class MobileUIBuilder
 
     internal static RectTransform Move(RectTransform rt, Transform parent)
     {
-        if (rt == null) throw new System.Exception("[Sky Bot] UI object not found under " + parent.name);
+        if (rt == null) throw new System.Exception("UI object not found under " + parent.name);
         if (rt.parent != parent) rt.SetParent(parent, false);
         return rt;
     }
 
-    // finds the object either in its old place or already moved into the SafeArea (re-run)
     internal static RectTransform Grab(Transform oldParent, Transform safe, string name, string newName = null)
     {
         RectTransform rt = Child(oldParent, name) ?? (newName != null ? FindDeep(safe, newName) : Child(safe, name));
@@ -509,7 +472,7 @@ public static class MobileUIBuilder
             Canvas c = go.GetComponent<Canvas>();
             if (c != null) return c;
         }
-        throw new System.Exception("[Sky Bot] No Canvas in " + scene.path);
+        throw new System.Exception("No Canvas in " + scene.path);
     }
 
     internal static TextMeshProUGUI MakeText(RectTransform parent, string name, string text, float size, FontStyles style, Color color)
@@ -546,7 +509,6 @@ public static class MobileUIBuilder
         t.textWrappingMode = TextWrappingModes.NoWrap;
     }
 
-    // "-6 dB" text right of a volume slider
     internal static void DbLabel(RectTransform rt, Vector2 pos)
     {
         Place(rt, Anchor.Center, pos, new Vector2(200, 100));

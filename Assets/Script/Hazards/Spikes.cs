@@ -1,26 +1,17 @@
 using UnityEngine;
 
-// тұрақты қауіп (тікенек / лава) — Hazard-тан мұра, бірақ жойылмайды
 public class Spikes : Hazard
 {
-    protected override void Start() { }    // lifeTime жоқ — орнында қалады
+    protected override void Start() { }
 
     protected override void OnCollisionEnter(Collision c)
     {
         if (!c.gameObject.CompareTag("Player")) return;
-
         Health h = c.gameObject.GetComponentInParent<Health>();
-        if (h != null) OnHitPlayer(h);      // жыпылықтау кезінде Health өзі елемейді
+        if (h != null) OnHitPlayer(h);
     }
 
-    protected override void OnHitPlayer(Health player)
-    {
-        player.TakeDamage(items.spikeDamage);
-    }
+    void OnCollisionStay(Collision c) => OnCollisionEnter(c);
 
-    // үстінде тұра берсе де зақым алады
-    void OnCollisionStay(Collision c)
-    {
-        OnCollisionEnter(c);
-    }
+    protected override void OnHitPlayer(Health player) => player.TakeDamage(items.spikeDamage);
 }

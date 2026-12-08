@@ -228,6 +228,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 4294967295
   playerChestHeight: 1.2
+  waypoints: []
   anim: {fileID: 4859158524427319205}
   bodyRenderers:
   - {fileID: 1422603682596246403}
@@ -242,7 +243,6 @@ MonoBehaviour:
   stateLabel: {fileID: 7310345713327257249}
   showStateLabel: 1
   stats: {fileID: 11400000, guid: 9a76582a92dc0bc44ab13675c6c52318, type: 2}
-  waypoints: []
   shoutClip: {fileID: 8300000, guid: 2311232d3549478db91d5734db04b47d, type: 3}
 --- !u!1 &4533853243043920889
 GameObject:
@@ -306,7 +306,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  - {fileID: -4691200384310692232, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -352,8 +352,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: State
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
+  m_sharedMaterial: {fileID: -4691200384310692232, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []

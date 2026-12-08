@@ -1,7 +1,5 @@
 using UnityEngine;
 
-// Бомба: ойыншыға тисе — бірден зақым; жерге түссе — фитиль, сосын жарылыс.
-// Зақым, фитиль, жарылыс радиусы — ItemValues asset-те.
 public class BombHazard : Hazard
 {
     public GameObject explosionPrefab;
@@ -15,30 +13,23 @@ public class BombHazard : Hazard
         {
             base.OnCollisionEnter(c);
             PlayFx();
-            return;
         }
-
-        if (!armed)
+        else if (!armed)
         {
             armed = true;
             Invoke(nameof(Explode), items.bombFuse);
         }
     }
 
-    protected override void OnHitPlayer(Health player)
-    {
-        player.TakeDamage(items.bombHitDamage);
-    }
+    protected override void OnHitPlayer(Health player) => player.TakeDamage(items.bombHitDamage);
 
     void Explode()
     {
         if (items.bombBlastRadius > 0f)
         {
-            Collider[] hits = Physics.OverlapSphere(transform.position, items.bombBlastRadius);
-            foreach (Collider col in hits)
+            foreach (Collider col in Physics.OverlapSphere(transform.position, items.bombBlastRadius))
             {
-                if (!col.CompareTag("Player")) continue;
-                Health h = col.GetComponentInParent<Health>();
+                Health h = col.CompareTag("Player") ? col.GetComponentInParent<Health>() : null;
                 if (h != null) { h.TakeDamage(items.bombBlastDamage); break; }
             }
         }
@@ -48,11 +39,7 @@ public class BombHazard : Hazard
 
     void PlayFx()
     {
-        if (explosionPrefab != null)
-        {
-            GameObject fx = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
-            Destroy(fx, 3f);
-        }
-        AudioManager.PlayAt(explodeClip, transform.position);   // SfxBus арқылы, биіктігі сәл кездейсоқ
+        if (explosionPrefab != null) Destroy(Instantiate(explosionPrefab, transform.position, Quaternion.identity), 3f);
+        AudioManager.PlayAt(explodeClip, transform.position);
     }
 }

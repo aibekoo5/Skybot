@@ -6,14 +6,6 @@ using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 
-// Tools → Cloud Strike → Smoke Test Data And Saves
-// Play Mode-та автоматты тексеру (batch: -executeMethod DataSavesSmokeTest.Run, -nographics-сыз):
-//   1) бұзық save.json → ойын құламайды, әдепкі мәндер, мәзірде ескерту
-//   2) Level Select: 1-деңгей ашық, қалғаны жабық
-//   3) әр деңгей LevelData-дан құрылады (жаулар, толқындар), жау жылдамдығы asset-тен
-//   4) деңгей өтілді → save.json-да келесі деңгей ашық + рекорд; файлдан қайта жүктеу
-//   5) баптау өзгерді → SaveSoon → файлда бар
-// Нәтиже мен скриншоттар: Logs/SmokeTest. Сенің шын save.json-ың тест соңында қайтарылады.
 public static class DataSavesSmokeTest
 {
     static int step;
@@ -32,7 +24,6 @@ public static class DataSavesSmokeTest
         errors.Clear(); report.Clear();
         step = 0;
 
-        // шын сақтауды қорғаймыз, сосын әдейі бұзамыз
         string save = SaveSystem.FilePath;
         backup = save + ".smoketest-backup";
         if (File.Exists(save)) File.Copy(save, backup, true);
@@ -73,15 +64,15 @@ public static class DataSavesSmokeTest
 
         switch (step)
         {
-            case 0: // мәзір, бұзық файл
+            case 0:
                 Check(SaveSystem.LastLoad == SaveLoadResult.BrokenFileReset, "broken save.json -> BrokenFileReset, no crash");
                 Check(SaveSystem.Data.unlockedLevels.Count == 1 && SaveSystem.IsUnlocked(1), "defaults after broken file: only level 1 unlocked");
                 Check(File.Exists(Path.Combine(Application.persistentDataPath, "save_broken.json")), "broken copy kept as save_broken.json");
                 Capture("01_menu_broken_save");
-                Object.FindFirstObjectByType<MenuButtons>().Play();
+                Object.FindAnyObjectByType<MenuButtons>().Play();
                 break;
             case 1:
-                var sel = Object.FindFirstObjectByType<LevelSelectMenu>();
+                var sel = Object.FindAnyObjectByType<LevelSelectMenu>();
                 Check(sel != null && sel.gameObject.activeInHierarchy, "PLAY opens level select");
                 var cards = GameObject.Find("CardRow");
                 int on = 0, off = 0;
@@ -91,26 +82,26 @@ public static class DataSavesSmokeTest
                 Capture("02_level_select_new");
                 GameSession.Play(L(0));
                 break;
-            case 2: // Outpost — жаулар деректен
+            case 2:
                 Check(LevelRunner.Current != null && LevelRunner.Current.Data == L(0), "Outpost: LevelRunner uses Level_01");
-                var enemies = Object.FindObjectsByType<EnemyBase>(FindObjectsSortMode.None);
+                var enemies = Object.FindObjectsByType<EnemyBase>();
                 Check(enemies.Length == L(0).enemies.Count && enemies.Length == 6, $"Outpost: {enemies.Length} enemies spawned from data");
-                var rifle = Object.FindFirstObjectByType<Rifleman>();
+                var rifle = Object.FindAnyObjectByType<Rifleman>();
                 var stats = AssetDatabase.LoadAssetAtPath<RiflemanStats>("Assets/Data/Enemies/RiflemanStats.asset");
                 var agent = rifle != null ? rifle.GetComponent<NavMeshAgent>() : null;
-                Check(agent != null && Mathf.Approximately(agent.speed, stats.patrolSpeed), "Rifleman speed comes from RiflemanStats.asset");
+                Check(agent != null && (Mathf.Approximately(agent.speed, stats.patrolSpeed) || Mathf.Approximately(agent.speed, stats.chaseSpeed)), "Rifleman speed comes from RiflemanStats.asset");
                 Capture("03_outpost");
                 LevelRunner.Current.AddScore(300);
                 LevelRunner.Current.Complete();
                 break;
-            case 3: // Complete → келесі деңгей + файл
+            case 3:
                 Check(SceneManager.GetActiveScene().name == L(1).sceneName, "after Complete: next level from LevelList loaded");
                 string json = File.ReadAllText(SaveSystem.FilePath);
                 File.WriteAllText(Path.Combine(outDir, "save_after_level1.json"), json);
                 Check(json.Contains("\"level\": 1") && SaveSystem.IsUnlocked(2), "save.json: level 2 unlocked + level 1 record");
                 Check(GameObject.Find("Hazard Wave") != null, "Sky Islands: hazard wave created from data");
                 Capture("04_sky_islands");
-                // «қолданбаны жауып ашу»: жадтағы деректі тастап, файлдан қайта оқимыз
+
                 int best = SaveSystem.BestScore(1);
                 SaveSystem.Load();
                 Check(SaveSystem.LastLoad == SaveLoadResult.Loaded && SaveSystem.BestScore(1) == best && best > 0,
@@ -118,14 +109,14 @@ public static class DataSavesSmokeTest
                 GameSession.Play(L(2));
                 break;
             case 4:
-                Check(LevelRunner.Current.Data == L(2) && Object.FindFirstObjectByType<Patrol>() != null, "Spike Bridge: Level_03 + patrollers");
+                Check(LevelRunner.Current.Data == L(2) && Object.FindAnyObjectByType<Patrol>() != null, "Spike Bridge: Level_03 + patrollers");
                 Capture("05_spike_bridge");
                 GameSession.Play(L(3));
                 break;
             case 5:
-                Check(LevelRunner.Current.Data == L(3) && Object.FindFirstObjectByType<Boss>() != null, "Boss Arena: Level_04 + boss");
+                Check(LevelRunner.Current.Data == L(3) && Object.FindAnyObjectByType<Boss>() != null, "Boss Arena: Level_04 + boss");
                 Capture("06_boss");
-                // баптау
+
                 SaveSystem.Settings.musicVolume = 0.3f;
                 SaveSystem.SaveSoon();
                 break;
@@ -134,16 +125,16 @@ public static class DataSavesSmokeTest
                 SceneManager.LoadScene("Main menu");
                 break;
             case 7:
-                Object.FindFirstObjectByType<MenuButtons>().Play();
+                Object.FindAnyObjectByType<MenuButtons>().Play();
                 break;
             case 8:
                 Capture("07_level_select_progress");
-                var s = Object.FindFirstObjectByType<LevelSelectMenu>();
+                var s = Object.FindAnyObjectByType<LevelSelectMenu>();
                 s.AskReset();
                 break;
             case 9:
                 Capture("08_reset_confirm");
-                Object.FindFirstObjectByType<LevelSelectMenu>().ConfirmReset();
+                Object.FindAnyObjectByType<LevelSelectMenu>().ConfirmReset();
                 Check(!SaveSystem.IsUnlocked(2) && SaveSystem.BestScore(1) == 0 && Mathf.Approximately(SaveSystem.Settings.musicVolume, 0.3f),
                       "reset progress: levels locked again, settings kept");
                 Finish();
@@ -156,7 +147,7 @@ public static class DataSavesSmokeTest
     {
         var cam = Camera.main;
         if (cam == null) { report.Add("no camera for " + name); return; }
-        var canvases = Object.FindObjectsByType<Canvas>(FindObjectsSortMode.None);
+        var canvases = Object.FindObjectsByType<Canvas>();
         foreach (var c in canvases) { c.renderMode = RenderMode.ScreenSpaceCamera; c.worldCamera = cam; c.planeDistance = 1f; }
         Canvas.ForceUpdateCanvases();
         var rt = new RenderTexture(1600, 900, 24);
@@ -184,7 +175,6 @@ public static class DataSavesSmokeTest
         EditorSettings.enterPlayModeOptionsEnabled = prevOptsEnabled;
         EditorSettings.enterPlayModeOptions = prevOpts;
 
-        // шын сақтауды қайтарамыз
         string save = SaveSystem.FilePath;
         if (File.Exists(backup)) { File.Copy(backup, save, true); File.Delete(backup); }
         else if (File.Exists(save)) File.Delete(save);

@@ -1,38 +1,28 @@
 using UnityEngine;
 
-// MACHINE GUN — штативтегі пулемет. ЕШҚАШАН ҚОЗҒАЛМАЙДЫ, тек басын (yaw) бұрады.
-//
-//  Scan ──көрді + экранда──▶ SpinUp (0.7 с: ұңғылар айнала бастайды, лазер, қызыл)
-//    ▲                           │ көрмей қалды → Scan
-//    │                           ▼
-//    └────── Overheat (2 с, ұңғы қызарып суиды) ◀── Burst (8 оқ сериямен)
-//
-// Burst кезінде баяу бұрылады (40°/с) — ойыншы жанына жүгірсе, оқтар артында қалады.
-// Қабырға оқты тоқтатады → тығылу да жұмыс істейді.
 public class MachineGunTurret : EnemyBase
 {
     public enum State { Scan, SpinUp, Burst, Overheat }
 
-    [Header("Бөлшектер")]
-    [SerializeField] Transform yawPivot;             // бұрылатын бас
-    [SerializeField] Transform barrels;              // айналатын ұңғылар
+    const float MaxSpin = 1440f;
+
+    [SerializeField] MachineGunStats stats;
+    [SerializeField] Transform yawPivot;
+    [SerializeField] Transform barrels;
     [SerializeField] Transform muzzle;
     [SerializeField] LineRenderer laser;
-    [SerializeField] Renderer barrelRenderer;        // қызып кететін ұңғы
-
-    [Header("Баланс (Assets/Data/Enemies/MachineGunStats.asset)")]
-    [SerializeField] MachineGunStats stats;
-    protected override EnemyStats BaseStats => stats;
-
-    [Header("Fire")]
+    [SerializeField] Renderer barrelRenderer;
     [SerializeField] EnemyProjectile projectilePrefab;
-    [SerializeField] AudioClip shotClip;             // әр оқтың дыбысы
+    [SerializeField] AudioClip shotClip;
 
     public State Current { get; private set; }
+    protected override EnemyStats BaseStats => stats;
 
-    float stateTime, spin, nextShot;
+    float spin, nextShot;
     int shotsLeft;
     MaterialPropertyBlock heatBlock;
+
+    Vector3 Forward => yawPivot != null ? yawPivot.forward : transform.forward;
 
     protected override void Start()
     {
@@ -40,9 +30,6 @@ public class MachineGunTurret : EnemyBase
         heatBlock = new MaterialPropertyBlock();
         Enter(State.Scan);
     }
-
-    // пулеметтің «алды» — бұрылатын басы
-    Vector3 Forward => yawPivot != null ? yawPivot.forward : transform.forward;
 
     void Update()
     {
@@ -54,29 +41,29 @@ public class MachineGunTurret : EnemyBase
         {
             case State.Scan:
                 float yaw = Mathf.Sin(Time.time * stats.scanSpeed) * stats.scanAngle * 0.5f;
-                TurnHead(Quaternion.Euler(0, transform.eulerAngles.y + yaw, 0), stats.scanTurnSpeed);
+                TurnHead(transform.eulerAngles.y + yaw, stats.scanTurnSpeed);
                 spin = Mathf.MoveTowards(spin, 0f, 600f * Time.deltaTime);
                 if (sees && IsOnScreen()) Enter(State.SpinUp);
                 break;
 
             case State.SpinUp:
                 if (!sees) { Enter(State.Scan); break; }
+                float t = stateTime / stats.spinUpTime;
                 AimHead(stats.trackTurnSpeed);
-                spin = Mathf.Lerp(0f, 1440f, stateTime / stats.spinUpTime);   // ұңғылар үдеп айналады (тек көрініс)
-                Telegraph(stateTime / stats.spinUpTime);
-                DrawLaser(stateTime / stats.spinUpTime);
+                spin = Mathf.Lerp(0f, MaxSpin, t);
+                Telegraph(t);
+                UpdateLaser(t);
                 if (stateTime >= stats.spinUpTime) Enter(State.Burst);
                 break;
 
             case State.Burst:
                 AimHead(stats.burstTurnSpeed);
-                spin = 1440f;
+                spin = MaxSpin;
                 if (Time.time >= nextShot)
                 {
                     Shoot();
-                    shotsLeft--;
                     nextShot = Time.time + stats.burstInterval;
-                    if (shotsLeft <= 0) Enter(State.Overheat);
+                    if (--shotsLeft <= 0) Enter(State.Overheat);
                 }
                 break;
 
@@ -101,47 +88,42 @@ public class MachineGunTurret : EnemyBase
         if (s == State.Scan) Heat(0f);
     }
 
-    // басы тек өз секторында бұрылады (артына қарай алмайды)
-    void TurnHead(Quaternion target, float speed)
+    void TurnHead(float targetYaw, float speed)
     {
         if (yawPivot == null) return;
-        float rel = Mathf.DeltaAngle(transform.eulerAngles.y, target.eulerAngles.y);
-        rel = Mathf.Clamp(rel, -viewAngle * 0.5f, viewAngle * 0.5f);
-        Quaternion clamped = Quaternion.Euler(0, transform.eulerAngles.y + rel, 0);
-        yawPivot.rotation = Quaternion.RotateTowards(yawPivot.rotation, clamped, speed * Time.deltaTime);
+        float rel = Mathf.Clamp(Mathf.DeltaAngle(transform.eulerAngles.y, targetYaw), -viewAngle * 0.5f, viewAngle * 0.5f);
+        Quaternion target = Quaternion.Euler(0f, transform.eulerAngles.y + rel, 0f);
+        yawPivot.rotation = Quaternion.RotateTowards(yawPivot.rotation, target, speed * Time.deltaTime);
     }
 
     void AimHead(float speed)
     {
         Vector3 d = player.position - transform.position; d.y = 0f;
-        if (d.sqrMagnitude > 0.001f) TurnHead(Quaternion.LookRotation(d), speed);
+        if (d.sqrMagnitude > 0.001f) TurnHead(Quaternion.LookRotation(d).eulerAngles.y, speed);
     }
 
-    void DrawLaser(float t)
+    Vector3 GunDirection()
+    {
+        Vector3 dir = Forward;
+        dir.y = (PlayerChest - muzzle.position).normalized.y;
+        return dir.normalized;
+    }
+
+    void UpdateLaser(float t)
     {
         if (laser == null || muzzle == null) return;
-        Vector3 from = muzzle.position;
-        Vector3 dir = Forward;
-        dir.y = (PlayerChest - from).normalized.y;   // биіктігі ойыншыға
+        Vector3 dir = GunDirection();
         float len = viewDistance;
-        if (Physics.Raycast(from, dir, out RaycastHit h, len, sightBlockers, QueryTriggerInteraction.Ignore))
-            len = h.distance;
-        laser.SetPosition(0, from);
-        laser.SetPosition(1, from + dir.normalized * len);
-        laser.startWidth = laser.endWidth = Mathf.Lerp(0.02f, 0.06f, t);
-        laser.enabled = !(t > 0.6f && Mathf.Repeat(Time.time * 16f, 1f) < 0.5f);
+        if (Physics.Raycast(muzzle.position, dir, out RaycastHit h, len, sightBlockers, QueryTriggerInteraction.Ignore)) len = h.distance;
+        DrawLaser(laser, muzzle.position, muzzle.position + dir * len, t, 0.02f, 0.06f);
     }
 
     void Shoot()
     {
         PlaySound(shotClip, 0.8f, 0.12f);
-        if (projectilePrefab == null || muzzle == null) return;
-        // басы қараған жаққа (ойыншыға емес!) — сондықтан жанына жүгірсе құтылады
-        Vector3 dir = Forward;
-        dir.y = (PlayerChest - muzzle.position).normalized.y;
-        dir = Quaternion.Euler(Random.Range(-stats.spread, stats.spread), Random.Range(-stats.spread, stats.spread), 0f) * dir.normalized;
-        EnemyProjectile p = Instantiate(projectilePrefab, muzzle.position, Quaternion.LookRotation(dir));
-        p.Launch(dir * stats.projectileSpeed, stats.damage, transform);
+        if (muzzle == null) return;
+        Quaternion spread = Quaternion.Euler(Random.Range(-stats.spread, stats.spread), Random.Range(-stats.spread, stats.spread), 0f);
+        Fire(projectilePrefab, muzzle, spread * GunDirection(), stats.projectileSpeed, stats.damage);
     }
 
     void Heat(float k)
@@ -150,11 +132,5 @@ public class MachineGunTurret : EnemyBase
         barrelRenderer.GetPropertyBlock(heatBlock);
         heatBlock.SetColor("_EmissionColor", new Color(2.5f, 0.6f, 0.1f) * Mathf.Clamp01(k));
         barrelRenderer.SetPropertyBlock(heatBlock);
-    }
-
-    protected override void Die()
-    {
-        if (laser != null) laser.enabled = false;
-        base.Die();
     }
 }

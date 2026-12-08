@@ -8,13 +8,6 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 
-// Tools → Cloud Strike → Build Juice Pass (Assignment 13). Қайта іске қосуға болады (re-run safe).
-//   1) бөлшек текстуралары мен материалдары (URP Particles/Unlit: additive ұшқын, alpha түтін/шаң, конфетти)
-//   2) 8 бөлшек prefab-ы: Hit, Muzzle, Pickup, Heal, Death, Land, Win, Hurt  → Assets/Prefabs/FX
-//   3) Resources/JuiceSettings (prefab-тар + шайқалу / hit stop сандары; бар болса — сандар сақталады)
-//   4) Shader Graph CS_HitFlash: жаулар мен бастықтың материалдары соған көшеді (текстура, түс сақталады)
-//   5) URP Volume профилі (Bloom, Color Adjustments, Vignette) әр сахнада + камерада Post Processing қосулы
-// Batch: Unity.exe -batchmode -projectPath . -executeMethod JuicePassBuilder.RunBatch -quit
 public static class JuicePassBuilder
 {
     const string TexDir = "Assets/Texture/FX";
@@ -68,15 +61,12 @@ public static class JuicePassBuilder
         catch (Exception e) { Debug.LogException(e); EditorApplication.Exit(1); }
     }
 
-    // ================= 1) текстуралар мен материалдар =================
-
     static void BuildMaterials()
     {
         Texture2D soft = MakeTexture("fx_soft", (x, y) => { float r = Mathf.Sqrt(x * x + y * y); float a = Mathf.Clamp01(1f - r); return a * a; });
         Texture2D ring = MakeTexture("fx_ring", (x, y) => { float r = Mathf.Sqrt(x * x + y * y); float d = (r - 0.78f) / 0.12f; return Mathf.Exp(-d * d); });
         Texture2D square = MakeTexture("fx_square", (x, y) => Mathf.Clamp01((0.92f - Mathf.Max(Mathf.Abs(x), Mathf.Abs(y))) * 20f));
 
-        // additive түстер HDR (×3): bloom шегінен (1.8) асатын тек ұшқындар, платформалар емес
         matAdd = ParticleMat("FX_Additive", soft, true, new Color(3f, 3f, 3f, 1f));
         matAddRing = ParticleMat("FX_AdditiveRing", ring, true, new Color(2.5f, 2.5f, 2.5f, 1f));
         matSmoke = ParticleMat("FX_Smoke", soft, false, Color.white);
@@ -116,15 +106,15 @@ public static class JuicePassBuilder
         m.shader = sh;
         m.SetTexture("_BaseMap", tex);
         m.SetColor("_BaseColor", tint);
-        m.SetFloat("_Surface", 1f);                                   // Transparent
-        m.SetFloat("_Blend", additive ? 2f : 0f);                     // Additive / Alpha
+        m.SetFloat("_Surface", 1f);
+        m.SetFloat("_Blend", additive ? 2f : 0f);
         m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
         m.SetFloat("_DstBlend", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
         m.SetFloat("_SrcBlendAlpha", (float)BlendMode.One);
         m.SetFloat("_DstBlendAlpha", (float)(additive ? BlendMode.One : BlendMode.OneMinusSrcAlpha));
         m.SetFloat("_ZWrite", 0f);
-        m.SetFloat("_Cull", 0f);                                      // екі жағы
-        m.SetFloat("_ColorMode", 0f);                                 // vertex түсіне көбейту
+        m.SetFloat("_Cull", 0f);
+        m.SetFloat("_ColorMode", 0f);
         m.SetOverrideTag("RenderType", "Transparent");
         m.EnableKeyword("_SURFACE_TYPE_TRANSPARENT");
         m.DisableKeyword("_ALPHATEST_ON");
@@ -133,8 +123,6 @@ public static class JuicePassBuilder
         EditorUtility.SetDirty(m);
         return m;
     }
-
-    // ================= 2) бөлшек prefab-тары =================
 
     static Dictionary<FxKind, ParticleSystem> BuildFxPrefabs()
     {
@@ -162,7 +150,6 @@ public static class JuicePassBuilder
         return saved.GetComponent<ParticleSystem>();
     }
 
-    // ортақ баптау: бір рет «жарылады» (burst), әлем кеңістігінде, prefab масштабымен
     static ParticleSystem Setup(ParticleSystem ps, Material mat, int burst, float lifeMin, float lifeMax,
                                 float speedMin, float speedMax, float sizeMin, float sizeMax, float duration = 0.5f)
     {
@@ -189,7 +176,7 @@ public static class JuicePassBuilder
         r.renderMode = ParticleSystemRenderMode.Billboard;
         r.shadowCastingMode = ShadowCastingMode.Off;
         r.receiveShadows = false;
-        r.maxParticleSize = 0.25f;     // камераға жақын келсе де экранның ¼-нен үлкен болмайды — жауды/батырманы жаппайды
+        r.maxParticleSize = 0.25f;
         r.sortingFudge = 0f;
         return ps;
     }
@@ -263,7 +250,6 @@ public static class JuicePassBuilder
         Fade(ps, c, c);
     }
 
-    // оқ тиді: сары-қызғылт ұшқындар (оқ келген жаққа шашырайды) + қысқа жарқыл
     static void BuildHit(ParticleSystem ps)
     {
         Setup(ps, matAdd, 12, 0.12f, 0.28f, 4f, 9f, 0.04f, 0.08f, 0.3f);
@@ -274,7 +260,6 @@ public static class JuicePassBuilder
         Flash(Child(ps, "Flash"), new Color(1f, 0.85f, 0.55f), 0.45f, 0.06f);
     }
 
-    // ату: мылтық ұшында 0.05 с жарқыл + бірнеше ұшқын
     static void BuildMuzzle(ParticleSystem ps)
     {
         Flash(ps, new Color(1f, 0.8f, 0.45f), 0.38f, 0.05f);
@@ -285,7 +270,6 @@ public static class JuicePassBuilder
         Stretch(sp, 0.03f, 1.2f);
     }
 
-    // монета / жүрек: ұшқындар жоғары ұшады + кеңейетін сақина
     static void BuildPickup(ParticleSystem ps, Color a, Color b, float gravity)
     {
         Setup(ps, matAdd, 16, 0.4f, 0.65f, 1.5f, 3.2f, 0.07f, 0.14f, 0.7f);
@@ -303,7 +287,6 @@ public static class JuicePassBuilder
         Fade(ring, a, b);
     }
 
-    // жау өлді: сұр түтін + қызыл-сары сынықтар + үлкен жарқыл
     static void BuildDeath(ParticleSystem ps)
     {
         Setup(ps, matSmoke, 9, 0.6f, 0.95f, 0.6f, 1.6f, 0.5f, 0.9f, 1f);
@@ -325,11 +308,10 @@ public static class JuicePassBuilder
         Flash(Child(ps, "Flash"), new Color(1f, 0.7f, 0.4f), 1.6f, 0.1f);
     }
 
-    // жерге түсу / секіру: аяқтың айналасында шеңбер бойымен шаң
     static void BuildLand(ParticleSystem ps)
     {
         Setup(ps, matSmoke, 14, 0.35f, 0.55f, 1.6f, 3f, 0.2f, 0.38f, 0.6f);
-        // Juice.Play жүйені +Z жоғары қаратып қояды → Circle (XY жазықтығы) жерге жатады
+
         Shape(ps, ParticleSystemShapeType.Circle, 0.25f, 0f, 0f);
         var main = ps.main; main.startColor = new Color(0.92f, 0.88f, 0.8f, 0.55f);
         main.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
@@ -339,7 +321,6 @@ public static class JuicePassBuilder
         ps.GetComponent<ParticleSystemRenderer>().maxParticleSize = 0.15f;
     }
 
-    // жеңіс: түрлі түсті конфетти жоғары атылады, баяу түседі
     static void BuildWin(ParticleSystem ps)
     {
         Setup(ps, matConfetti, 90, 2f, 3f, 7f, 11f, 0.07f, 0.14f, 3f);
@@ -372,7 +353,6 @@ public static class JuicePassBuilder
         Fade(sparkle, new Color(1f, 0.95f, 0.6f), new Color(1f, 0.6f, 0.2f));
     }
 
-    // ойыншыға тиді: қызыл ұшқындар + қызыл жарқыл
     static void BuildHurt(ParticleSystem ps)
     {
         Setup(ps, matAdd, 14, 0.2f, 0.4f, 3f, 6f, 0.05f, 0.1f, 0.5f);
@@ -382,8 +362,6 @@ public static class JuicePassBuilder
         Fade(ps, new Color(1f, 0.4f, 0.3f), new Color(0.7f, 0.05f, 0.05f));
         Flash(Child(ps, "Flash"), new Color(1f, 0.25f, 0.2f), 1.1f, 0.08f);
     }
-
-    // ================= 3) JuiceSettings =================
 
     static void BuildSettings(Dictionary<FxKind, ParticleSystem> prefabs)
     {
@@ -400,8 +378,6 @@ public static class JuicePassBuilder
         EditorUtility.SetDirty(s);
         log.Add($"{SettingsPath}: {s.effects.Length} effects");
     }
-
-    // ================= 4) Shader Graph → жаулардың материалдары =================
 
     static Shader CheckShader()
     {
@@ -424,7 +400,7 @@ public static class JuicePassBuilder
         string sn = src.shader != null ? src.shader.name : "";
         bool lit = sn == "Universal Render Pipeline/Lit" || sn == "Universal Render Pipeline/Simple Lit" || sn == "Standard";
         bool transparent = src.HasProperty("_Surface") && src.GetFloat("_Surface") > 0.5f;
-        if (!lit || transparent) { flashCache[src] = src; return src; }      // лазер, мөлдір, TMP — өзгермейді
+        if (!lit || transparent) { flashCache[src] = src; return src; }
 
         string path = $"{FlashMatDir}/{src.name.Replace('/', '_')}_HitFlash.mat";
         Material m = AssetDatabase.LoadAssetAtPath<Material>(path);
@@ -480,36 +456,29 @@ public static class JuicePassBuilder
         }
     }
 
-    // ================= 5) Post-processing =================
-
     static VolumeProfile BuildProfile()
     {
         var p = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
         if (p == null) { p = ScriptableObject.CreateInstance<VolumeProfile>(); AssetDatabase.CreateAsset(p, ProfilePath); }
 
-        // Bloom: тек ұшқын, жарқыл, CS_HitFlash. Күн жарығы intensity 2 — платформаның беті HDR-де ~1.6-ға
-        // дейін жетеді, сондықтан шек 1.8: әйтпесе Bloom платформаны ағартып жібереді.
         Bloom bloom = Get<Bloom>(p);
         bloom.threshold.Override(1.8f);
         bloom.intensity.Override(0.45f);
         bloom.scatter.Override(0.6f);
-        bloom.highQualityFiltering.Override(false);                 // телефонға арзан
+        bloom.highQualityFiltering.Override(false);
         bloom.downscale.Override(BloomDownscaleMode.Quarter);
         bloom.maxIterations.Override(5);
 
-        // Түс: аспан-мультфильм стилі — сәл контраст пен қанықтық
         ColorAdjustments ca = Get<ColorAdjustments>(p);
         ca.postExposure.Override(0f);
         ca.contrast.Override(8f);
         ca.saturation.Override(14f);
 
-        // Vignette: шеттер сәл қараяды, ортадағы әрекет оқылады. UI (батырмалар) Overlay — оған әсер етпейді.
         Vignette v = Get<Vignette>(p);
         v.intensity.Override(0.24f);
         v.smoothness.Override(0.45f);
         v.color.Override(new Color(0.05f, 0.08f, 0.15f));
 
-        // Tonemapping Neutral (бұрынғы шаблон Volume-дағыдай): HDR ұшқындар ақ болып «күйіп» кетпейді
         Tonemapping tm = Get<Tonemapping>(p);
         tm.mode.Override(TonemappingMode.Neutral);
 
@@ -530,7 +499,7 @@ public static class JuicePassBuilder
     static void SetupScene(string path, VolumeProfile profile, Shader sg)
     {
         Scene scene = EditorSceneManager.OpenScene(path);
-        profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);   // OpenScene-нен кейін қайта аламыз
+        profile = AssetDatabase.LoadAssetAtPath<VolumeProfile>(ProfilePath);
 
         GameObject go = null;
         foreach (GameObject r in scene.GetRootGameObjects()) if (r.name == "Juice Volume") go = r;
@@ -542,8 +511,6 @@ public static class JuicePassBuilder
         vol.sharedProfile = profile;
         if (go.GetComponent<JuiceVolume>() == null) go.AddComponent<JuiceVolume>();
 
-        // URP шаблонынан қалған "Global Volume" (SampleSceneProfile: ACES tonemapping, өз bloom-ы) өшеді:
-        // сурет тек Juice Volume-нан шығады, сонда FX OFF — шын «эффектісіз» кадр
         string old = "";
         foreach (GameObject r in scene.GetRootGameObjects())
             if (r != go && r.activeSelf && r.GetComponent<Volume>() != null) { r.SetActive(false); old += $", old '{r.name}' disabled"; }

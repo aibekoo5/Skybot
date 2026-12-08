@@ -62,7 +62,7 @@ only the platforms (Ground layer), so they do not walk off the edge.
 
 ### Sound sources and licenses
 
-**Made by us (CC0).** These are synthesised from math (oscillators, noise and envelopes) by
+**Made by us (CC0).** These are synthesised from math (oscillators, noise and envelopes) by `Tools/gen_sounds.py`.
 
 | File | Used for |
 |---|---|
@@ -98,6 +98,33 @@ only the platforms (Ground layer), so they do not walk off the edge.
 - `Tools → Cloud Strike → Build Juice Pass (Assignment 13)` (re-run safe), `Tools → Cloud Strike → Smoke Test Juice Pass` (37 checks, PNG in `Logs/SmokeTest`)
 - Script map: [`Docs/ScriptMap_Week13.png`](Docs/ScriptMap_Week13.png)
 
+## Design pass and code clean-up (before the defense)
+- `Tools → Cloud Strike → Apply Design Pass`: sky gradient background with clouds on the menu screens, rounded buttons with a soft shadow, see-through panels, bigger title text with a shadow, wider HUD counter plate
+- HUD: lost hearts stay visible as dark hearts, the last heart pulses
+- Hero color from Settings works again (the colour list in the scenes was empty)
+- Code: comments removed, repeated enemy code (patrol, laser, firing) moved into `EnemyBase`, one-off editor tools removed
+- Explainer for weeks 8–13: [`Docs/CloudStrike_Explained.html`](Docs/CloudStrike_Explained.html)
+
+## Release sprint (weeks 14–15)
+**A · Ads (Google Mobile Ads 11.7, TEST ids only)** — `Script/Ads/AdsManager.cs` (auto-created):
+- banner only on menu screens (`BannerSpot` on the main panel and the Win panel), hidden in levels and under Settings / Level Select
+- interstitial only between levels (`LevelRunner` → `AdsManager.BetweenLevels(next)`), at least 3 minutes apart
+- rewarded: menu button **WATCH AD: +1 HEART** → the bonus is given only in the user-earned-reward callback, saved in `save.json`, used at the next level start (4th heart)
+- privacy policy: [`Docs/Store/privacy-policy/index.html`](Docs/Store/privacy-policy/index.html) → https://aibekoo5.github.io/Skybot/privacy-policy/ (button in Settings)
+
+**B · Build + performance**
+- `Tools → Cloud Strike → Release → Build Signed AAB + APK` → `Builds/CloudStrike-1.0.0-vcN.aab` + `Builds/CloudStrike.apk` (IL2CPP, ARM64, versionCode +1 per build)
+- keystore + passwords live in `%USERPROFILE%/Keystores/` (`cloudstrike-keystore.properties`: `keystore=`, `alias=`, `storePass=`, `keyPass=`), never in the repo
+- `Script/Managers/Pools.cs`: `UnityEngine.Pool.ObjectPool` for bullets and enemy projectiles; **POOL ON/OFF** button next to FPS (F2) for the Profiler GC Alloc before/after
+
+**C · Store page + kk/ru/en**
+- `Resources/Localization/strings.txt` (en/ru/kk), `Loc`, `LocalizedText`, language buttons in the menu and Settings, saved in `save.json`
+- font: Noto Sans SDF (`Assets/Fonts`, SIL OFL) with ә ғ қ ң ө ұ ү һ і
+- store kit in `Docs/Store`: icon 512, feature graphic 1024×500 (kk/ru/en), screenshots, [`CloudStrike_StorePage.pdf`](Docs/Store/CloudStrike_StorePage.pdf) — made by `Tools/make_store_assets.py`
+- script map: [`Docs/ScriptMap_Week14_15.png`](Docs/ScriptMap_Week14_15.png)
+
+Rebuild / check: `Tools → Cloud Strike → Apply Release Pass (ads, languages, font)` and `Smoke Test Release Pass` (52 checks, store screenshots → `Docs/Store/screenshots`).
+
 ## Docs
-- Game Design Document: [`Docs/SkyBot_GDD.pdf`](Docs/SkyBot_GDD.pdf)
+- Game Design Document: [`Docs/CloudStrike_GDD.pdf`](Docs/CloudStrike_GDD.pdf)
 - AI use: [`AI_LOG.txt`](AI_LOG.txt)

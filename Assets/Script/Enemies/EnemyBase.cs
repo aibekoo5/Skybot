@@ -1,68 +1,65 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.AI;
-using TMPro;
 
-// Үш жаудың ортақ «сезімдері» мен денесі: көру, HP, ескерту (telegraph), экранда тұр ма.
-// МІНЕЗ-ҚҰЛЫҚ мұнда ЖОҚ — әр жаудың өз state machine-і бар (Rifleman, MachineGunTurret, Brawler).
-//
-// Көру (CanSeePlayer): 1) қашықтық ≤ viewDistance  2) бұрыш ≤ viewAngle/2
-//                      3) көзден ойыншының кеудесіне Raycast — қабырға тұрса, көрмейді.
-// Әділдік: шабуыл тек жау экранда көрініп тұрғанда басталады (IsOnScreen).
-//
-// БАЛАНС САНДАРЫ КОДТА ЖОҚ: HP, көру, жылдамдық, зақым — әр жаудың EnemyStats asset-інде
-// (Assets/Data/Enemies). Prefab тек сілтеме ұстайды, сондықтан asset-ті өзгертсең — барлық
-// осы түрдегі жау бірден өзгереді.
 public abstract class EnemyBase : MonoBehaviour
 {
-    // әр жау өз stats asset-ін береді (Rifleman → RiflemanStats, ...)
-    protected abstract EnemyStats BaseStats { get; }
-    protected float viewDistance => BaseStats.viewDistance;
-    protected float viewAngle => BaseStats.viewAngle;
-    public int ScoreValue => BaseStats != null ? BaseStats.scoreValue : 0;
+    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
+    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
+    static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");
+    static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
+    const float FlashTime = 0.1f;
 
-    [Header("Көру")]
-    [SerializeField] protected Transform eye;                 // көз (Raycast осыдан басталады)
-    [SerializeField] protected LayerMask sightBlockers = ~0;  // көруді не бөгейді (қабырғалар)
+    [Header("Sight")]
+    [SerializeField] protected Transform eye;
+    [SerializeField] protected LayerMask sightBlockers = ~0;
     [SerializeField] protected float playerChestHeight = 1.2f;
 
-    [Header("Дене / анимация")]
-    [SerializeField] protected Animator anim;                 // адам тәрізді жауларда (бос болуы мүмкін)
-    [SerializeField] protected Renderer[] bodyRenderers;      // ескерту кезінде қызыл жыпылықтайды
-    [SerializeField] protected Color bodyTint = Color.white;  // жау түрін ажырату үшін реңк
+    [Header("Patrol")]
+    [SerializeField] protected Transform[] waypoints;
+
+    [Header("Body")]
+    [SerializeField] protected Animator anim;
+    [SerializeField] protected Renderer[] bodyRenderers;
+    [SerializeField] protected Color bodyTint = Color.white;
     [SerializeField] protected Color telegraphColor = new Color(1f, 0.15f, 0.1f);
-    [SerializeField] protected AudioClip telegraphClip;       // wind-up дыбысы: шабуыл ТИМЕЙ ТҰРЫП естіледі
-    [SerializeField] protected AudioClip[] hitClips;          // оқ тигенде (2 клип + кездейсоқ биіктік)
+
+    [Header("Sound")]
+    [SerializeField] protected AudioClip telegraphClip;
+    [SerializeField] protected AudioClip[] hitClips;
     [SerializeField] protected AudioClip deathClip;
 
-    [Header("Күйді көрсету (бейне үшін)")]
-    [SerializeField] protected TextMeshPro stateLabel;        // басының үстіндегі жазу
+    [Header("State label")]
+    [SerializeField] protected TextMeshPro stateLabel;
     [SerializeField] protected bool showStateLabel = true;
 
-    protected NavMeshAgent agent;                             // пулеметте жоқ
+    protected abstract EnemyStats BaseStats { get; }
+
+    protected NavMeshAgent agent;
     protected Transform player;
     protected Health playerHealth;
     protected Rigidbody playerRb;
     protected Camera cam;
     protected AudioSource audioSource;
-    protected int hp;
-    protected bool dead;
+    protected float stateTime;
 
-    static readonly int BaseColorId = Shader.PropertyToID("_BaseColor");
-    static readonly int EmissionId = Shader.PropertyToID("_EmissionColor");
-    static readonly int FlashAmountId = Shader.PropertyToID("_FlashAmount");   // week 13: Shader Graph CS_HitFlash
-    static readonly int FlashColorId = Shader.PropertyToID("_FlashColor");
-
+    int hp, wp;
+    bool dead, tinted = true;
+    float waitUntil, flashUntil, telegraphT = -1f;
     MaterialPropertyBlock mpb;
     Color[] baseColors;
-    bool[] hasFlash;                                          // материал CS_HitFlash ба (жоқ болса — ескі реңк)
-    float flashUntil;                                         // оқ тигенде ақ жарқыл (unscaled уақыт)
-    const float FlashTime = 0.1f;
-    float telegraphT = -1f;                                   // осы кадрда ескерту бар ма (−1 = жоқ)
-    bool tinted = true;                                       // бірінші кадрда реңкті қоямыз
+    bool[] hasFlash;
 
     public bool IsDead => dead;
+    public int ScoreValue => BaseStats != null ? BaseStats.scoreValue : 0;
     public event System.Action<EnemyBase> Died;
+
+    protected float viewDistance => BaseStats.viewDistance;
+    protected float viewAngle => BaseStats.viewAngle;
+    protected bool Ready => !dead && player != null && (agent == null || agent.isOnNavMesh);
+    protected Vector3 PlayerChest => player.position + Vector3.up * playerChestHeight;
+    protected Vector3 EyePos => eye != null ? eye.position : transform.position + Vector3.up * 1.5f;
 
     protected virtual void Awake()
     {
@@ -81,20 +78,18 @@ public abstract class EnemyBase : MonoBehaviour
         for (int i = 0; i < bodyRenderers.Length; i++)
         {
             Material m = bodyRenderers[i].sharedMaterial;
-            Color c = m != null && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white;
-            baseColors[i] = c * bodyTint;
+            baseColors[i] = (m != null && m.HasProperty(BaseColorId) ? m.GetColor(BaseColorId) : Color.white) * bodyTint;
             hasFlash[i] = m != null && m.HasProperty(FlashAmountId);
         }
     }
 
     protected virtual void Start()
     {
-        if (BaseStats == null) { Debug.LogError($"[Sky Bot] {name}: stats asset is not assigned", this); enabled = false; return; }
+        if (BaseStats == null) { Debug.LogError($"{name}: stats asset is not assigned", this); enabled = false; return; }
         hp = BaseStats.maxHp;
         cam = Camera.main;
 
-        // ойыншыны бір рет табамыз (Update-те іздемейміз)
-        Movement mv = FindFirstObjectByType<Movement>();
+        Movement mv = FindAnyObjectByType<Movement>();
         if (mv != null)
         {
             player = mv.transform;
@@ -106,33 +101,23 @@ public abstract class EnemyBase : MonoBehaviour
 
     protected virtual void LateUpdate()
     {
-        // күй жазуы камераға қарап тұрады
         if (stateLabel != null && showStateLabel && cam != null)
             stateLabel.transform.rotation = Quaternion.LookRotation(stateLabel.transform.position - cam.transform.position);
 
-        // түс: оқ тиген жарқыл > ескерту > қалыпты.
-        // Жарқыл unscaled уақытпен: hit stop кезінде де көрінеді. Ескерту — ойын механикасы, FX OFF кезінде де қалады.
-        if (Time.unscaledTime < flashUntil) Tint(new Color(3f, 3f, 3f), (flashUntil - Time.unscaledTime) / FlashTime);
+        if (Time.unscaledTime < flashUntil)
+        {
+            Tint(new Color(3f, 3f, 3f), (flashUntil - Time.unscaledTime) / FlashTime);
+        }
         else if (telegraphT >= 0f)
         {
-            float freq = Mathf.Lerp(6f, 20f, telegraphT);
-            float k = 0.5f + 0.5f * Mathf.Sin(Time.time * freq * Mathf.PI);
-            Tint(telegraphColor, Mathf.Lerp(0.35f, 1f, k));
+            float blink = 0.5f + 0.5f * Mathf.Sin(Time.time * Mathf.Lerp(6f, 20f, telegraphT) * Mathf.PI);
+            Tint(telegraphColor, Mathf.Lerp(0.35f, 1f, blink));
         }
-        else if (tinted) ResetTint();
-        telegraphT = -1f;   // келесі кадрда күй қайта сұрау керек
-    }
-
-    // ---------- сезу ----------
-
-    protected bool Ready => !dead && player != null && (agent == null || agent.isOnNavMesh);
-    protected Vector3 PlayerChest => player.position + Vector3.up * playerChestHeight;
-    protected Vector3 EyePos => eye != null ? eye.position : transform.position + Vector3.up * 1.5f;
-
-    protected float FlatDistanceToPlayer()
-    {
-        Vector3 d = player.position - transform.position; d.y = 0f;
-        return d.magnitude;
+        else if (tinted)
+        {
+            Tint(Color.black, 0f, false);
+        }
+        telegraphT = -1f;
     }
 
     public bool CanSeePlayer()
@@ -141,28 +126,31 @@ public abstract class EnemyBase : MonoBehaviour
 
         Vector3 toPlayer = PlayerChest - EyePos;
         float dist = toPlayer.magnitude;
-        if (dist > viewDistance) return false;                                   // 1) қашықтық
+        if (dist > viewDistance) return false;
 
         Vector3 flat = toPlayer; flat.y = 0f;
-        if (Vector3.Angle(transform.forward, flat) > viewAngle * 0.5f) return false;   // 2) бұрыш
+        if (Vector3.Angle(transform.forward, flat) > viewAngle * 0.5f) return false;
 
-        // 3) көру сызығы: көз мен ойыншының арасында қабырға бар ма
         foreach (RaycastHit h in Physics.RaycastAll(EyePos, toPlayer / dist, dist, sightBlockers, QueryTriggerInteraction.Ignore))
         {
-            if (h.transform.IsChildOf(transform)) continue;   // өз денесі
-            if (h.transform.IsChildOf(player)) continue;      // ойыншының өзі
-            if (h.collider.GetComponentInParent<EnemyBase>() != null) continue;   // басқа жау көруді бөгемейді
-            return false;                                     // қабырға
+            if (h.transform.IsChildOf(transform) || h.transform.IsChildOf(player)) continue;
+            if (h.collider.GetComponentInParent<EnemyBase>() != null) continue;
+            return false;
         }
         return true;
     }
 
-    // ойыншы жауды экранда көріп тұр ма — экраннан тыс шабуыл жоқ
     protected bool IsOnScreen()
     {
         if (cam == null) return true;
         Vector3 v = cam.WorldToViewportPoint(transform.position + Vector3.up);
         return v.z > 0f && v.x > 0.02f && v.x < 0.98f && v.y > 0.02f && v.y < 0.98f;
+    }
+
+    protected float FlatDistanceToPlayer()
+    {
+        Vector3 d = player.position - transform.position; d.y = 0f;
+        return d.magnitude;
     }
 
     protected void FacePlayer(float turnSpeed)
@@ -172,27 +160,59 @@ public abstract class EnemyBase : MonoBehaviour
         transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(d), turnSpeed * Time.deltaTime);
     }
 
-    protected void HurtPlayer(int damage)
+    protected void StopAgent()
     {
-        if (playerHealth != null) playerHealth.TakeDamage(damage);
+        agent.isStopped = true;
+        agent.velocity = Vector3.zero;
     }
 
-    // анимацияға жылдамдық береміз
+    public void SetPatrolPoints(Transform[] points) => waypoints = points;
+
+    protected void GoToWaypoint()
+    {
+        if (waypoints != null && waypoints.Length > 0 && waypoints[wp] != null)
+            agent.SetDestination(waypoints[wp].position);
+    }
+
+    protected void PatrolStep(float waitTime)
+    {
+        if (waypoints == null || waypoints.Length == 0) { agent.isStopped = true; return; }
+        if (agent.pathPending || agent.remainingDistance > 0.3f) return;
+        if (waitUntil == 0f) waitUntil = Time.time + waitTime;
+        if (Time.time < waitUntil) return;
+        waitUntil = 0f;
+        wp = (wp + 1) % waypoints.Length;
+        GoToWaypoint();
+    }
+
     protected void AnimSpeed()
     {
         if (anim != null && agent != null) anim.SetFloat("Speed", agent.velocity.magnitude);
     }
 
-    // ---------- ескерту ----------
+    protected void Telegraph(float t) => telegraphT = Mathf.Clamp01(t);
 
-    // t = 0..1: ескерту басталғаннан бері қанша өтті — әр кадр Update-тен шақырылады,
-    // қызыл жыпылықтау жиілейді; шақырылмаған кадрда түс өзі қалпына келеді
-    protected void Telegraph(float t)
+    protected void DrawLaser(LineRenderer laser, Vector3 from, Vector3 to, float t, float minWidth, float maxWidth)
     {
-        telegraphT = Mathf.Clamp01(t);
+        if (laser == null) return;
+        laser.SetPosition(0, from);
+        laser.SetPosition(1, to);
+        laser.startWidth = laser.endWidth = Mathf.Lerp(minWidth, maxWidth, t);
+        laser.enabled = !(t > 0.6f && Mathf.Repeat(Time.time * 16f, 1f) < 0.5f);
     }
 
-    // дыбыс: биіктігі сәл кездейсоқ — қатарынан атқанда бірдей естілмейді
+    protected void Fire(EnemyProjectile prefab, Transform muzzle, Vector3 dir, float speed, int damage)
+    {
+        if (prefab == null || muzzle == null) return;
+        EnemyProjectile p = Pools.Spawn(prefab, muzzle.position, Quaternion.LookRotation(dir));
+        p.Launch(dir * speed, damage, transform);
+    }
+
+    protected void HurtPlayer(int damage)
+    {
+        if (playerHealth != null) playerHealth.TakeDamage(damage);
+    }
+
     protected void PlaySound(AudioClip clip, float volume = 1f, float pitchJitter = 0.08f)
     {
         if (audioSource == null || clip == null) return;
@@ -200,19 +220,13 @@ public abstract class EnemyBase : MonoBehaviour
         audioSource.PlayOneShot(clip, volume);
     }
 
-    // wind-up БАСТАЛҒАН кадрда шақырылады (state-ке кірген сәт) — дыбыс соққыдан 0.6–0.7 с бұрын.
-    // Биіктігі 1: ойыншы бұл дыбысты «таниды», сондықтан ол өзгермейді.
-    protected void PlayTelegraphSound()
+    protected void PlayTelegraphSound() => PlaySound(telegraphClip, 1f, 0f);
+
+    protected void ShowState(string s)
     {
-        if (audioSource == null || telegraphClip == null) return;
-        audioSource.pitch = 1f;
-        audioSource.PlayOneShot(telegraphClip, 1f);
+        if (stateLabel != null && showStateLabel) stateLabel.text = Loc.T(s);
     }
 
-    void ResetTint() => Tint(Color.black, 0f, false);
-
-    // CS_HitFlash (Shader Graph): _FlashColor/_FlashAmount — шейдер өзі араластырады, жиегі (fresnel) жарқырайды.
-    // Басқа материал болса — бұрынғыдай _BaseColor/_EmissionColor. Барлығы MaterialPropertyBlock: жаңа материал жоқ.
     void Tint(Color c, float amount, bool on = true)
     {
         tinted = on;
@@ -220,58 +234,53 @@ public abstract class EnemyBase : MonoBehaviour
         {
             if (bodyRenderers[i] == null) continue;
             bodyRenderers[i].GetPropertyBlock(mpb);
-            mpb.SetColor(BaseColorId, hasFlash[i] ? baseColors[i] : Color.Lerp(baseColors[i], c, amount));
             if (hasFlash[i])
             {
+                mpb.SetColor(BaseColorId, baseColors[i]);
                 mpb.SetColor(FlashColorId, c);
                 mpb.SetFloat(FlashAmountId, amount);
             }
-            else mpb.SetColor(EmissionId, c * amount * 1.5f);
+            else
+            {
+                mpb.SetColor(BaseColorId, Color.Lerp(baseColors[i], c, amount));
+                mpb.SetColor(EmissionId, c * amount * 1.5f);
+            }
             bodyRenderers[i].SetPropertyBlock(mpb);
         }
     }
-
-    protected void ShowState(string s)
-    {
-        if (stateLabel != null && showStateLabel) stateLabel.text = s;
-    }
-
-    // ---------- зақым ----------
 
     public virtual void TakeHit(int damage)
     {
         if (dead) return;
         hp -= damage;
-        if (Juice.Enabled) flashUntil = Time.unscaledTime + FlashTime;   // week 13: ақ жарқыл (FX OFF — жарқылсыз «жалпақ» соққы)
+        if (Juice.Enabled) flashUntil = Time.unscaledTime + FlashTime;
         if (hp <= 0) { Die(); return; }
         if (hitClips != null && hitClips.Length > 0)
             AudioManager.PlayVaried(audioSource, hitClips[0], hitClips.Length > 1 ? hitClips[1] : null, 0.8f);
         OnHit();
     }
 
-    protected virtual void OnHit() { }   // мысалы, атқанда ойыншыны бірден «көреді»
-
-    // LevelRunner деректен (LevelData) патруль нүктелерін береді. Патрульсіз жау елемейді.
-    public virtual void SetPatrolPoints(Transform[] points) { }
+    protected virtual void OnHit() { }
 
     protected virtual void Die()
     {
         dead = true;
         StopAllCoroutines();
-        if (agent != null && agent.enabled && agent.isOnNavMesh) { agent.isStopped = true; agent.velocity = Vector3.zero; }
+        if (agent != null && agent.enabled && agent.isOnNavMesh) StopAgent();
         ShowState("");
-        foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false;
+        foreach (Collider c in GetComponentsInChildren<Collider>()) c.enabled = false;
+        foreach (LineRenderer l in GetComponentsInChildren<LineRenderer>()) l.enabled = false;
+
         AudioManager.PlayAt(deathClip, transform.position + Vector3.up);
-        // week 13: өлім — түтін + сынықтар + жарқыл, экран шайқалады, 0.06 с hit stop
-        Juice.Play(FxKind.Death, transform.position + Vector3.up * 1f);
+        Juice.Play(FxKind.Death, transform.position + Vector3.up);
         if (Juice.S != null) { Juice.Shake(Juice.S.shakeEnemyDeath); Juice.HitStop(Juice.S.hitStopEnemyDeath); }
+
         Died?.Invoke(this);
         StartCoroutine(DeathRoutine());
     }
 
     IEnumerator DeathRoutine()
     {
-        // адам тәрізді жау құлау анимациясын ойнайды, пулемет кішірейіп жоғалады
         if (anim != null && HasParam("Die"))
         {
             anim.SetTrigger("Die");
@@ -286,22 +295,20 @@ public abstract class EnemyBase : MonoBehaviour
         Destroy(gameObject);
     }
 
-    protected bool HasParam(string name)
+    bool HasParam(string param)
     {
-        if (anim == null || anim.runtimeAnimatorController == null) return false;
-        foreach (var p in anim.parameters) if (p.name == name) return true;
+        if (anim.runtimeAnimatorController == null) return false;
+        foreach (AnimatorControllerParameter p in anim.parameters) if (p.name == param) return true;
         return false;
     }
 
     protected virtual void OnDrawGizmosSelected()
     {
         if (BaseStats == null) return;
-        // көру конусы — Scene терезесінде
-        Vector3 o = eye != null ? eye.position : transform.position + Vector3.up * 1.5f;
+        Vector3 o = EyePos;
         Gizmos.color = Color.yellow;
-        Quaternion l = Quaternion.Euler(0, -viewAngle * 0.5f, 0), r = Quaternion.Euler(0, viewAngle * 0.5f, 0);
-        Gizmos.DrawLine(o, o + l * transform.forward * viewDistance);
-        Gizmos.DrawLine(o, o + r * transform.forward * viewDistance);
+        Gizmos.DrawLine(o, o + Quaternion.Euler(0, -viewAngle * 0.5f, 0) * transform.forward * viewDistance);
+        Gizmos.DrawLine(o, o + Quaternion.Euler(0, viewAngle * 0.5f, 0) * transform.forward * viewDistance);
         Gizmos.DrawWireSphere(transform.position, viewDistance);
     }
 }

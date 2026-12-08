@@ -116,3 +116,8 @@ InitTestScene*.unity*
 # Editor folders
 .vscode/
 .idea/
+
+# Signing keys never go into the repository
+*.keystore
+*.jks
+*keystore.properties
