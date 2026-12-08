@@ -10,6 +10,7 @@ public class SaveData
     public List<int> unlockedLevels = new List<int> { 1 };
     public List<LevelRecord> records = new List<LevelRecord>();
     public SettingsData settings = new SettingsData();
+    public int bonusHearts;
 
     public void Repair()
     {
@@ -22,6 +23,7 @@ public class SaveData
         records.RemoveAll(r => r == null || r.level < 1);
         foreach (LevelRecord r in records) r.bestScore = Mathf.Max(0, r.bestScore);
 
+        bonusHearts = Mathf.Clamp(bonusHearts, 0, SaveSystem.MaxBonusHearts);
         if (settings == null) settings = new SettingsData();
         settings.Repair();
         version = CurrentVersion;
@@ -44,12 +46,14 @@ public class SettingsData
     public bool fullscreen = true;
     public string playerName = "";
     public int playerColor = 0;
+    public string language = "";
 
     public void Repair()
     {
         musicVolume = float.IsNaN(musicVolume) ? 0.8f : Mathf.Clamp01(musicVolume);
         sfxVolume = float.IsNaN(sfxVolume) ? 0.8f : Mathf.Clamp01(sfxVolume);
         if (playerName == null) playerName = "";
+        if (language == null) language = "";
         playerColor = Mathf.Max(0, playerColor);
     }
 }

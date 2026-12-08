@@ -10,13 +10,13 @@ public class HUD : MonoBehaviour
 
     int hp;
 
-    public void SetHearts(int value)
+    public void SetHearts(int value, int max)
     {
         hp = value;
         for (int i = 0; i < hearts.Length; i++)
         {
             if (hearts[i] == null) continue;
-            hearts[i].enabled = true;
+            hearts[i].enabled = i < max;
             hearts[i].color = i < hp ? fullColor : emptyColor;
             hearts[i].rectTransform.localScale = Vector3.one;
         }

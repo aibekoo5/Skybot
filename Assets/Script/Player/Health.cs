@@ -10,16 +10,20 @@ public class Health : MonoBehaviour
     public AudioClip hurtClip;
     public AudioClip healClip;
 
-    public int MaxHp => stats.maxHp;
+    public int MaxHp => stats.maxHp + bonusHearts;
+    public int BonusHearts => bonusHearts;
 
     bool invincible, gameOver;
+    int bonusHearts;
     Renderer[] renderers;
     AudioSource src;
     HUD hud;
 
+    void Awake() => bonusHearts = SaveSystem.TakeBonusHearts();
+
     void Start()
     {
-        hp = stats.maxHp;
+        hp = MaxHp;
         renderers = GetComponentsInChildren<Renderer>();
         src = GetComponent<AudioSource>();
         hud = FindAnyObjectByType<HUD>();
@@ -47,7 +51,7 @@ public class Health : MonoBehaviour
 
     public void Heal(int amount)
     {
-        hp = Mathf.Min(hp + amount, stats.maxHp);
+        hp = Mathf.Min(hp + amount, MaxHp);
         AudioManager.PlayVaried(src, healClip);
         Juice.Play(FxKind.Heal, transform.position + Vector3.up * 0.2f);
         UpdateHud();
@@ -55,7 +59,7 @@ public class Health : MonoBehaviour
 
     void UpdateHud()
     {
-        if (hud != null) hud.SetHearts(hp);
+        if (hud != null) hud.SetHearts(hp, MaxHp);
     }
 
     IEnumerator Invincibility()
@@ -82,7 +86,7 @@ public class Health : MonoBehaviour
         if (gameOver) return;
         gameOver = invincible = true;
         if (AudioManager.Instance != null) AudioManager.Instance.PlayLose();
-        GetComponent<Movement>().EndGame("You lose!");
+        GetComponent<Movement>().EndGame(Loc.T("You lose!"));
         StartCoroutine(ReloadAfter(1.6f));
     }
 

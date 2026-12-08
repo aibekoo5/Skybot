@@ -41,7 +41,12 @@ public class LevelRunner : MonoBehaviour
             enemiesTotal++;
             e.Died += OnEnemyDied;
         }
-        if (movement != null) movement.ShowMessage($"{Data.levelNumber}. {Data.displayName}\n<size=70%>{Data.goalText}</size>", introTime);
+        if (movement == null) return;
+        string intro = $"{Data.levelNumber}. {Loc.T(Data.displayName)}\n<size=70%>{Loc.T(Data.goalText)}</size>";
+        Health hp = movement.GetComponent<Health>();
+        if (hp != null && hp.BonusHearts > 0)
+            intro += "\n<size=60%><color=#FFB021>" + Loc.F("Bonus heart! You start with {0} hearts.", hp.MaxHp) + "</color></size>";
+        movement.ShowMessage(intro, introTime);
     }
 
     void OnDestroy()
@@ -76,11 +81,11 @@ public class LevelRunner : MonoBehaviour
         if (finished || Data.timeLimit <= 0f) return;
 
         timeLeft = Mathf.Max(timeLeft - Time.deltaTime, 0f);
-        if (movement != null && movement.timerText != null) movement.timerText.text = "Time: " + Mathf.CeilToInt(timeLeft);
+        if (movement != null && movement.timerText != null) movement.timerText.text = Loc.F("Time: {0}", Mathf.CeilToInt(timeLeft));
         if (timeLeft > 0f) return;
 
         finished = true;
-        if (movement != null) movement.EndGame("Time's up!");
+        if (movement != null) movement.EndGame(Loc.T("Time's up!"));
         if (AudioManager.Instance != null) AudioManager.Instance.PlayLose();
         Invoke(nameof(Restart), endDelay);
     }
@@ -98,9 +103,9 @@ public class LevelRunner : MonoBehaviour
     public bool CanExit(bool allCoinsCollected, out string reason)
     {
         reason = "";
-        if (Data.goal == LevelGoal.CollectCoins && !allCoinsCollected) reason = "Collect all coins first!";
-        if (Data.goal == LevelGoal.DefeatAllEnemies && enemiesKilled < enemiesTotal) reason = "Defeat all enemies first!";
-        if (Data.goal == LevelGoal.DefeatBoss) reason = "Defeat the boss!";
+        if (Data.goal == LevelGoal.CollectCoins && !allCoinsCollected) reason = Loc.T("Collect all coins first!");
+        if (Data.goal == LevelGoal.DefeatAllEnemies && enemiesKilled < enemiesTotal) reason = Loc.T("Defeat all enemies first!");
+        if (Data.goal == LevelGoal.DefeatBoss) reason = Loc.T("Defeat the boss!");
         return reason == "";
     }
 
@@ -117,8 +122,8 @@ public class LevelRunner : MonoBehaviour
 
         if (movement != null)
         {
-            string best = newBest ? "NEW BEST!" : "Best: " + oldBest;
-            movement.EndGame($"Level complete!\n<size=70%>Score: {Score}   {best}</size>");
+            string best = newBest ? Loc.T("NEW BEST!") : Loc.F("Best: {0}", oldBest);
+            movement.EndGame(Loc.F("Level complete!\n<size=70%>Score: {0}   {1}</size>", Score, best));
             movement.PlayWinSound();
             Juice.Play(FxKind.Win, movement.transform.position + Vector3.up * 0.5f);
         }
@@ -128,8 +133,11 @@ public class LevelRunner : MonoBehaviour
     void LoadNext()
     {
         LevelData next = LevelList.Instance != null ? LevelList.Instance.Next(Data) : null;
-        if (next != null) GameSession.Play(next);
-        else SceneManager.LoadScene(winScene);
+        AdsManager.BetweenLevels(() =>
+        {
+            if (next != null) GameSession.Play(next);
+            else SceneManager.LoadScene(winScene);
+        });
     }
 
     void Restart() => SceneManager.LoadScene(SceneManager.GetActiveScene().name);

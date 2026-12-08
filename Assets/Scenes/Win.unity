@@ -192,6 +192,7 @@ GameObject:
   - component: {fileID: 58239677}
   - component: {fileID: 58239679}
   - component: {fileID: 58239678}
+  - component: {fileID: 58239680}
   m_Layer: 5
   m_Name: MainMenuPanel
   m_TagString: Untagged
@@ -257,6 +258,18 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 58239676}
   m_CullTransparentMesh: 1
+--- !u!114 &58239680
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 58239676}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8021ed97211c5e5449490e8fb874b41b, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::BannerSpot
 --- !u!1 &203844586
 GameObject:
   m_ObjectHideFlags: 0
@@ -1011,6 +1024,7 @@ GameObject:
   - component: {fileID: 663649843}
   - component: {fileID: 663649845}
   - component: {fileID: 663649844}
+  - component: {fileID: 663649846}
   m_Layer: 5
   m_Name: WinTitle
   m_TagString: Untagged
@@ -1059,8 +1073,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: YOU WIN!
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2100000, guid: 7274c291a2e82b545bd4ef123a3495b0, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
+  m_sharedMaterial: {fileID: -4691200384310692232, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1087,9 +1101,9 @@ MonoBehaviour:
   m_fontSize: 130
   m_fontSizeBase: 130
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 72
+  m_fontSizeMax: 130
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -1137,6 +1151,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 663649842}
   m_CullTransparentMesh: 1
+--- !u!114 &663649846
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 663649842}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3f3ede3f04fad429ea86c29b7b528c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: YOU WIN!
 --- !u!1 &961739749
 GameObject:
   m_ObjectHideFlags: 0
@@ -1285,6 +1312,7 @@ GameObject:
   - component: {fileID: 1143864760}
   - component: {fileID: 1143864762}
   - component: {fileID: 1143864761}
+  - component: {fileID: 1143864763}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -1333,8 +1361,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: MENU
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
+  m_sharedMaterial: {fileID: -4691200384310692232, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1361,9 +1389,9 @@ MonoBehaviour:
   m_fontSize: 52
   m_fontSizeBase: 52
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 29
+  m_fontSizeMax: 52
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -1411,6 +1439,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1143864759}
   m_CullTransparentMesh: 1
+--- !u!114 &1143864763
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1143864759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3f3ede3f04fad429ea86c29b7b528c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: MENU
 --- !u!1 &1188158562
 GameObject:
   m_ObjectHideFlags: 0
@@ -1422,6 +1463,7 @@ GameObject:
   - component: {fileID: 1188158563}
   - component: {fileID: 1188158565}
   - component: {fileID: 1188158564}
+  - component: {fileID: 1188158566}
   m_Layer: 5
   m_Name: Text (TMP)
   m_TagString: Untagged
@@ -1470,8 +1512,8 @@ MonoBehaviour:
       m_Calls: []
   m_text: PLAY AGAIN
   m_isRightToLeft: 0
-  m_fontAsset: {fileID: 11400000, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
-  m_sharedMaterial: {fileID: 2180264, guid: 8f586378b4e144a9851e7b34d9b748ee, type: 2}
+  m_fontAsset: {fileID: 11400000, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
+  m_sharedMaterial: {fileID: -4691200384310692232, guid: 4ac4de1aebe151742878657cb7c1870a, type: 2}
   m_fontSharedMaterials: []
   m_fontMaterial: {fileID: 0}
   m_fontMaterials: []
@@ -1498,9 +1540,9 @@ MonoBehaviour:
   m_fontSize: 60
   m_fontSizeBase: 60
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 33
+  m_fontSizeMax: 60
   m_fontStyle: 1
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -1548,6 +1590,19 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1188158562}
   m_CullTransparentMesh: 1
+--- !u!114 &1188158566
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1188158562}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d3f3ede3f04fad429ea86c29b7b528c, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::LocalizedText
+  key: PLAY AGAIN
 --- !u!1 &1652620352
 GameObject:
   m_ObjectHideFlags: 0

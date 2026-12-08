@@ -8,6 +8,7 @@ public enum SaveLoadResult { NewGame, Loaded, BrokenFileReset }
 public static class SaveSystem
 {
     const float SaveDelay = 0.5f;
+    public const int MaxBonusHearts = 1;
 
     static SaveData data;
     static float saveDueTime = -1f;
@@ -100,9 +101,26 @@ public static class SaveSystem
         return newBest;
     }
 
+    public static bool AddBonusHeart()
+    {
+        if (Data.bonusHearts >= MaxBonusHearts) return false;
+        Data.bonusHearts++;
+        Save();
+        return true;
+    }
+
+    public static int TakeBonusHearts()
+    {
+        int n = Data.bonusHearts;
+        if (n == 0) return 0;
+        Data.bonusHearts = 0;
+        Save();
+        return n;
+    }
+
     public static void ResetProgress()
     {
-        data = new SaveData { settings = Data.settings };
+        data = new SaveData { settings = Data.settings, bonusHearts = Data.bonusHearts };
         Save();
     }
 

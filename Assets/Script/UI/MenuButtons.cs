@@ -14,7 +14,14 @@ public class MenuButtons : MonoBehaviour
         Show(mainMenuPanel);
         if (levelSelect != null) levelSelect.gameObject.SetActive(false);
         ShowSaveStatus();
+        Loc.Changed += ShowSaveStatus;
     }
+
+    void OnDestroy() => Loc.Changed -= ShowSaveStatus;
+
+    public void OpenPrivacyPolicy() => Application.OpenURL(PrivacyPolicyUrl);
+
+    public const string PrivacyPolicyUrl = "https://aibekoo5.github.io/Skybot/privacy-policy/";
 
     void ShowSaveStatus()
     {
@@ -23,13 +30,13 @@ public class MenuButtons : MonoBehaviour
         switch (SaveSystem.LastLoad)
         {
             case SaveLoadResult.Loaded:
-                saveStatusText.text = $"Progress loaded: {SaveSystem.Data.unlockedLevels.Count} level(s) unlocked, total best {SaveSystem.TotalBestScore}";
+                saveStatusText.text = Loc.F("Progress loaded: {0} level(s) unlocked, total best {1}", SaveSystem.Data.unlockedLevels.Count, SaveSystem.TotalBestScore);
                 break;
             case SaveLoadResult.NewGame:
-                saveStatusText.text = "New game - no save file yet";
+                saveStatusText.text = Loc.T("New game - no save file yet");
                 break;
             case SaveLoadResult.BrokenFileReset:
-                saveStatusText.text = "Save file was damaged - started with default values";
+                saveStatusText.text = Loc.T("Save file was damaged - started with default values");
                 saveStatusText.color = new Color(1f, 0.6f, 0.4f);
                 break;
         }
