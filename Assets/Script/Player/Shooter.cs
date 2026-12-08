@@ -12,7 +12,13 @@ public class Shooter : MonoBehaviour
     float nextShot;
     AudioSource src;
 
-    void Start() => src = GetComponent<AudioSource>();
+    public const int PrewarmBullets = 24;
+
+    void Start()
+    {
+        src = GetComponent<AudioSource>();
+        Pools.Prewarm(bulletPrefab, PrewarmBullets);
+    }
 
     public void Shoot(Vector3 dir)
     {
@@ -20,7 +26,7 @@ public class Shooter : MonoBehaviour
         nextShot = Time.time + stats.fireCooldown;
 
         Vector3 pos = muzzle != null ? muzzle.position : transform.position + dir * muzzleDistance + Vector3.up * muzzleHeight;
-        Bullet b = Instantiate(bulletPrefab, pos, Quaternion.LookRotation(dir));
+        Bullet b = Pools.Spawn(bulletPrefab, pos, Quaternion.LookRotation(dir));
         b.Launch(dir, stats.bulletSpeed, stats.bulletDamage, stats.bulletLifeTime);
 
         Juice.Play(FxKind.Muzzle, pos, dir);

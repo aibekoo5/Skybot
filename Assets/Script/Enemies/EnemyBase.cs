@@ -204,7 +204,7 @@ public abstract class EnemyBase : MonoBehaviour
     protected void Fire(EnemyProjectile prefab, Transform muzzle, Vector3 dir, float speed, int damage)
     {
         if (prefab == null || muzzle == null) return;
-        EnemyProjectile p = Instantiate(prefab, muzzle.position, Quaternion.LookRotation(dir));
+        EnemyProjectile p = Pools.Spawn(prefab, muzzle.position, Quaternion.LookRotation(dir));
         p.Launch(dir * speed, damage, transform);
     }
 
@@ -224,7 +224,7 @@ public abstract class EnemyBase : MonoBehaviour
 
     protected void ShowState(string s)
     {
-        if (stateLabel != null && showStateLabel) stateLabel.text = s;
+        if (stateLabel != null && showStateLabel) stateLabel.text = Loc.T(s);
     }
 
     void Tint(Color c, float amount, bool on = true)
