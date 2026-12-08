@@ -13,6 +13,9 @@ public class LevelSelectMenu : MonoBehaviour
 
     readonly List<GameObject> cards = new List<GameObject>();
 
+    void OnEnable() => Loc.Changed += Refresh;
+    void OnDisable() => Loc.Changed -= Refresh;
+
     public void Open()
     {
         mainMenuPanel.SetActive(false);
@@ -49,7 +52,7 @@ public class LevelSelectMenu : MonoBehaviour
         foreach (LevelData level in LevelList.Instance.levels)
             if (level != null) cards.Add(MakeCard(level));
 
-        totalText.text = $"Total best score: {SaveSystem.TotalBestScore}";
+        totalText.text = Loc.F("Total best score: {0}", SaveSystem.TotalBestScore);
     }
 
     GameObject MakeCard(LevelData level)
@@ -60,9 +63,11 @@ public class LevelSelectMenu : MonoBehaviour
 
         bool open = SaveSystem.IsUnlocked(level.levelNumber);
         int best = SaveSystem.BestScore(level.levelNumber);
-        string status = !open ? "<color=#8A93A8>LOCKED</color>" : best > 0 ? $"<color=#FFB021>BEST {best}</color>" : "<color=#7CE0FF>NEW</color>";
+        string status = !open ? $"<color=#8A93A8>{Loc.T("LOCKED")}</color>"
+                      : best > 0 ? $"<color=#FFB021>{Loc.F("BEST {0}", best)}</color>"
+                      : $"<color=#7CE0FF>{Loc.T("NEW")}</color>";
         card.GetComponentInChildren<TextMeshProUGUI>(true).text =
-            $"<size=150%><b>{level.levelNumber}</b></size>\n{level.displayName}\n<size=75%>{status}</size>";
+            $"<size=150%><b>{level.levelNumber}</b></size>\n{Loc.T(level.displayName)}\n<size=75%>{status}</size>";
 
         card.interactable = open;
         card.onClick.AddListener(() => GameSession.Play(level));

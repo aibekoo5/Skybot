@@ -1,3 +1,4 @@
+using System.Linq;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -14,6 +15,7 @@ public class ProfileSettings : MonoBehaviour
     public TextMeshProUGUI sfxDbText;
 
     float nextPreview;
+    string[] colorKeys;
     SettingsData S => SaveSystem.Settings;
 
     void Start()
@@ -26,6 +28,17 @@ public class ProfileSettings : MonoBehaviour
         volumeSlider.onValueChanged.AddListener(SetMusicVolume);
         sfxSlider.SetValueWithoutNotify(S.sfxVolume);
         sfxSlider.onValueChanged.AddListener(SetSfxVolume);
+        colorKeys = colorDropdown.options.ConvertAll(o => o.text).ToArray();
+        Loc.Changed += Relabel;
+        Relabel();
+    }
+
+    void OnDestroy() => Loc.Changed -= Relabel;
+
+    void Relabel()
+    {
+        for (int i = 0; i < colorKeys.Length; i++) colorDropdown.options[i].text = Loc.T(colorKeys[i]);
+        colorDropdown.RefreshShownValue();
         ShowDb();
     }
 
@@ -59,13 +72,13 @@ public class ProfileSettings : MonoBehaviour
 
     void ShowDb()
     {
-        musicDbText.text = S.musicOn ? FormatDb(S.musicVolume) : "OFF";
+        musicDbText.text = S.musicOn ? FormatDb(S.musicVolume) : Loc.T("OFF");
         sfxDbText.text = FormatDb(S.sfxVolume);
     }
 
     static string FormatDb(float linear)
     {
         float db = AudioManager.ToDecibels(linear);
-        return db <= -79.9f ? "MUTE" : db.ToString("0") + " dB";
+        return db <= -79.9f ? Loc.T("MUTE") : Loc.F("{0} dB", db.ToString("0"));
     }
 }

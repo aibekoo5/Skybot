@@ -225,7 +225,7 @@ public class Movement : MonoBehaviour
         else if (audioSource != null && winSound != null) audioSource.PlayOneShot(winSound);
     }
 
-    void ShowCoins() => coinText.text = $"Coins: {coinsCollected} / {totalCoins}";
+    void ShowCoins() => coinText.text = Loc.F("Coins: {0} / {1}", coinsCollected, totalCoins);
 
     public void ShowMessage(string message, float seconds)
     {

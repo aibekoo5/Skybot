@@ -15,7 +15,7 @@ public class PlayerProfile : MonoBehaviour
     void Start()
     {
         SettingsData s = SaveSystem.Settings;
-        if (nameText != null) nameText.text = string.IsNullOrWhiteSpace(s.playerName) ? "Player" : s.playerName;
+        if (nameText != null) nameText.text = string.IsNullOrWhiteSpace(s.playerName) ? Loc.T("Player") : s.playerName;
         if (s.playerColor >= Palette.Length) return;
 
         foreach (SkinnedMeshRenderer r in GetComponentsInChildren<SkinnedMeshRenderer>())

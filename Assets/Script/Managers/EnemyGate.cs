@@ -39,17 +39,17 @@ public class EnemyGate : MonoBehaviour
     {
         opening = true;
         if (exitTrigger != null) exitTrigger.SetActive(true);
-        if (messageText != null) messageText.text = "Gate open!";
+        if (messageText != null) messageText.text = Loc.T("Gate open!");
         Invoke(nameof(ClearMessage), 2f);
     }
 
     void ClearMessage()
     {
-        if (messageText != null && messageText.text == "Gate open!") messageText.text = "";
+        if (messageText != null && messageText.text == Loc.T("Gate open!")) messageText.text = "";
     }
 
     void UpdateText()
     {
-        if (counterText != null) counterText.text = $"Enemies: {total - alive} / {total}";
+        if (counterText != null) counterText.text = Loc.F("Enemies: {0} / {1}", total - alive, total);
     }
 }
